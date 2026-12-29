@@ -53,6 +53,7 @@ struct MetalViewport: NSViewRepresentable {
 final class Canvas: MTKView, MTKViewDelegate {
   let studio: Studio
   let queue: MTLCommandQueue
+  let gallery: SpatialPass
   let pipeline: MTLRenderPipelineState
   let depth: MTLDepthStencilState
   var mesh: MTLBuffer?
@@ -66,6 +67,7 @@ final class Canvas: MTKView, MTKViewDelegate {
     queue = gpu.makeCommandQueue()!
     let desc = MTLRenderPipelineDescriptor()
     let lib = gpu.makeDefaultLibrary()!
+    gallery = SpatialPass(gpu, lib)
     desc.vertexFunction = lib.makeFunction(name: "project")
     desc.fragmentFunction = lib.makeFunction(name: "surface")
     desc.colorAttachments[0].pixelFormat = .bgra8Unorm
@@ -78,10 +80,16 @@ final class Canvas: MTKView, MTKViewDelegate {
     super.init(frame: .zero, device: gpu)
     depthStencilPixelFormat = .depth32Float
     clearColor = MTLClearColorMake(0.055, 0.043, 0.106, 1)
-    framebufferOnly = !capture
+    if benchmark || record {
+      autoResizeDrawable = false
+      drawableSize =
+        benchmark ? CGSize(width: 1920, height: 1080) : CGSize(width: 1280, height: 720)
+    }
+    framebufferOnly = !capture && !record
     preferredFramesPerSecond = 60
     delegate = self
     DispatchQueue.global(qos: .userInitiated).async {
+      let bays = SpatialPass.generate(gpu)
       var world = generate(2107)
       defer { free(world.vertices) }
       let n = Int(world.size)
@@ -92,6 +100,7 @@ final class Canvas: MTKView, MTKViewDelegate {
         Array($0.bindMemory(to: RouteEdge.self).prefix(links))
       }
       DispatchQueue.main.async {
+        self.gallery.meshes = bays
         studio.links = edges
         studio.routes = Array(edges.prefix(6))
         self.mesh = buffer
@@ -155,6 +164,28 @@ final class Canvas: MTKView, MTKViewDelegate {
     }
     guard !e.isARepeat else { return }
     keys.insert(e.keyCode)
+    if studio.spatial {
+      let functionKeys: [UInt16] = [122, 120, 99, 118, 96, 97, 98, 100, 101]
+      if let i = functionKeys.firstIndex(of: e.keyCode) {
+        studio.diagnostic(i + 1)
+        return
+      }
+      switch e.keyCode {
+      case 53: releaseCursor()
+      case 49: jump = true
+      case 3: studio.diagnostic(8)
+      case 15: studio.stairs.player.walker.recover()
+      case 14:
+        studio.notice =
+          studio.stairs.interact()
+          ? (studio.stairs.lit ? "Golden fox illuminated" : "Golden fox dimmed")
+          : "Approach the fox on Landing A"
+      case 46: studio.stairs.player.walker.sound.toggle()
+      case 11: studio.stairs.player.walker.effects.toggle()
+      default: break
+      }
+      return
+    }
     switch e.keyCode {
     case 53: releaseCursor()
     case 49: jump = true
@@ -174,28 +205,49 @@ final class Canvas: MTKView, MTKViewDelegate {
     }
   }
   override func keyUp(with e: NSEvent) { keys.remove(e.keyCode) }
+  var driver = CircuitDriver()
+  let record = CommandLine.arguments.contains("--record-stairs")
+  let benchmark = CommandLine.arguments.contains("--benchmark")
+  let tour = CommandLine.arguments.contains("--tour")
+  var benchmarkSamples = 0
+  var frameID = 0
+  var active: Walker { studio.spatial ? studio.stairs.player.walker : studio.player }
   func simulate(_ elapsed: Float) -> Walker {
+    if studio.spatial && (record || tour) && driver.tick < CircuitDriver.period * 4 {
+      if driver.tick == 0 { _ = studio.stairs.interact() }
+      for _ in 0..<(record ? 5 : 2) { driver.advance(&studio.stairs) }
+      // Look across the void on flight B, without steering the walking path.
+      var camera = active
+      let t = min(1, max(0, Float(driver.tick - CircuitDriver.period - 35) / 465))
+      let glance = pow(sin(t * Float.pi), 2)
+      camera.rotate(1.12 * glance, 0.18 * glance)
+      return camera
+    }
     guard locked else {
-      previous = studio.player
-      return studio.player
+      previous = active
+      return active
     }
     func held(_ key: UInt16) -> Float { keys.contains(key) ? 1 : 0 }
     let flags = NSEvent.modifierFlags
-    let amount = pending * (studio.player.effects ? 1 - exp(-elapsed * 42) : 1)
+    let amount = pending * (active.effects ? 1 - exp(-elapsed * 42) : 1)
     pending -= amount
-    studio.player.rotate(amount.x, amount.y)
+    if studio.spatial {
+      studio.stairs.player.walker.rotate(amount.x, amount.y)
+    } else {
+      studio.player.rotate(amount.x, amount.y)
+    }
     accumulator += elapsed
     while accumulator >= Walker.dt {
-      previous = studio.player
+      previous = active
       let c = Controls(
         forward: held(13) - held(1), strafe: held(2) - held(0),
-        jump: jump || (studio.player.flying && keys.contains(49)), sprint: flags.contains(.shift),
+        jump: jump || (active.flying && keys.contains(49)), sprint: flags.contains(.shift),
         duck: flags.contains(.control))
-      studio.player.step(c, studio.links)
+      if studio.spatial { studio.stairs.step(c) } else { studio.player.step(c, studio.links) }
       jump = false
       accumulator -= Walker.dt
     }
-    var p = studio.player
+    var p = active
     if previous.crossings == p.crossings && length(previous.position - p.position) < 0.15 {
       p.pose.floor += (previous.camera - p.camera) * (1 - accumulator / Walker.dt)
     }
@@ -214,7 +266,12 @@ final class Canvas: MTKView, MTKViewDelegate {
     if let window, bounds.width > 0, bounds.height > 0 {
       var scale = window.backingScaleFactor
       if studio.compact { scale = min(scale, 1920 / bounds.width, 1080 / bounds.height) }
-      let desired = CGSize(width: round(bounds.width * scale), height: round(bounds.height * scale))
+      let desired =
+        benchmark
+        ? CGSize(width: 1920, height: 1080)
+        : record
+          ? CGSize(width: 1280, height: 720)
+          : CGSize(width: round(bounds.width * scale), height: round(bounds.height * scale))
       if drawableSize != desired { drawableSize = desired }
     }
     guard let mesh, let edge = studio.edge, drawableSize.height > 0,
@@ -231,7 +288,7 @@ final class Canvas: MTKView, MTKViewDelegate {
     let dt = min(Float(now - last), 0.1)
     if !studio.play { studio.advance(dt) }
     let player = studio.play ? simulate(dt) : nil
-    if studio.play && locked { ambience.update(studio.player, active: studio.player.sound) }
+    if studio.play && locked { ambience.update(active, active: active.sound) }
     if studio.player.motor {
       tread = (tread + dt * 1.15 * 14 / 7.4).truncatingRemainder(dividingBy: 1)
     }
@@ -241,12 +298,17 @@ final class Canvas: MTKView, MTKViewDelegate {
       player: player, tread: tread)
     encoder.setRenderPipelineState(pipeline)
     encoder.setDepthStencilState(depth)
-    encoder.setVertexBuffer(mesh, offset: 0, index: 0)
-    encoder.setVertexBytes(&camera, length: MemoryLayout<Camera>.stride, index: 1)
-    encoder.setFragmentBytes(&camera, length: MemoryLayout<Camera>.stride, index: 1)
-    encoder.drawPrimitives(
-      type: .triangle, vertexStart: 0, vertexCount: count,
-      instanceCount: camera.motion.y > 0 ? 2 : 1)
+    if studio.spatial {
+      gallery.encode(encoder, studio, camera, drawableSize)
+      updateHUD(now)
+    } else {
+      encoder.setVertexBuffer(mesh, offset: 0, index: 0)
+      encoder.setVertexBytes(&camera, length: MemoryLayout<Camera>.stride, index: 1)
+      encoder.setFragmentBytes(&camera, length: MemoryLayout<Camera>.stride, index: 1)
+      encoder.drawPrimitives(
+        type: .triangle, vertexStart: 0, vertexCount: count,
+        instanceCount: camera.motion.y > 0 ? 2 : 1)
+    }
     encoder.endEncoding()
     frames += 1
     if now - start >= 1 {
@@ -254,6 +316,24 @@ final class Canvas: MTKView, MTKViewDelegate {
       studio.stats = String(
         format: "%@   ·   %d × %d   ·   %.1f fps   ·   %.2f ms", device!.name,
         Int(drawableSize.width), Int(drawableSize.height), fps, 1000 / fps)
+      if benchmark {
+        benchmarkSamples += 1
+        print(
+          studio.stats, "draws", gallery.draws, "depth", gallery.deepest, "bytes",
+          device!.currentAllocatedSize, "apple7", device!.supportsFamily(.apple7), "ray tracing",
+          device!.supportsRaytracing)
+        if tour && studio.spatial {
+          let s = studio.stairs
+          print(
+            "region", s.player.region, "crossings", s.player.walker.crossings, "circuits",
+            s.circuits, "gain", s.player.gain, "fox", s.lit)
+          if driver.tick == CircuitDriver.period * 4 {
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+          }
+        } else if benchmarkSamples == 7 {
+          DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
+      }
       let p = studio.player
       let region =
         p.flying
@@ -264,15 +344,24 @@ final class Canvas: MTKView, MTKViewDelegate {
       if studio.region != region { studio.region = region }
       let state = p.flying ? "free" : p.grounded ? "ground" : "air"
       func vec(_ v: V) -> String { String(format: "%.2f %.2f %.2f", v.x, v.y, v.z) }
-      studio.details =
-        "2107 · " + region + " · " + state + " · " + String(count / 3)
-        + " tris · 1 draw · 6 courts · depth " + (camera.motion.y > 0 ? "1" : "0") + "\nxyz "
-        + vec(p.position) + "    gravity " + vec(-p.pose.up) + "    portals " + String(p.crossings)
+      if !studio.spatial {
+        studio.details =
+          "2107 · " + region + " · " + state + " · " + String(count / 3)
+          + " tris · 1 draw · 6 courts · depth " + (camera.motion.y > 0 ? "1" : "0") + "\nxyz "
+          + vec(p.position) + "    gravity " + vec(-p.pose.up) + "    portals "
+          + String(p.crossings)
+      }
       start = now
       frames = 0
     }
-    if capture && now - start > 0.5 && studio.stats.contains("fps") {
+    if (record && frameID < CircuitDriver.period * 4 / 5)
+      || capture && now - start > 0.5 && studio.stats.contains("fps")
+    {
       capture = false
+      let movie = record
+      let finished = driver.tick == CircuitDriver.period * 4
+      let name = movie ? String(format: "frame-%04d", frameID) : studio.spatial ? "Stairs" : "Iris"
+      frameID += 1
       let texture = drawable.texture
       let w = texture.width
       let h = texture.height
@@ -292,15 +381,46 @@ final class Canvas: MTKView, MTKViewDelegate {
           bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue
             | CGImageAlphaInfo.premultipliedFirst.rawValue)!
         let png = NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(
-          using: .png, properties: [:])
+          using: movie ? .jpeg : .png, properties: [.compressionFactor: 0.91])
         let folder = Bundle.main.bundleURL.deletingLastPathComponent()
-        try? png?.write(to: folder.appendingPathComponent("Iris.png"))
+        try? png?.write(to: folder.appendingPathComponent(name + (movie ? ".jpg" : ".png")))
+        if movie {
+          if finished { DispatchQueue.main.async { NSApp.terminate(nil) } }
+          return
+        }
         try? stats.write(
-          to: folder.appendingPathComponent("Iris.txt"), atomically: true, encoding: .utf8)
+          to: folder.appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
       }
     }
     cmd.addCompletedHandler { [slots] _ in slots.signal() }
     cmd.present(drawable)
     cmd.commit()
+  }
+
+  var lastHUD = 0.0
+  func updateHUD(_ now: Double) {
+    guard now - lastHUD > 0.12 else { return }
+    lastHUD = now
+    let p = studio.stairs.player
+    let w = p.walker
+    if studio.landing != p.region { studio.landing = p.region }
+    if studio.recent != p.lastPortal { studio.recent = p.lastPortal }
+    guard studio.flags.contains(1) else { return }
+    func vec(_ v: V) -> String { String(format: "%.2f %.2f %.2f", v.x, v.y, v.z) }
+    let gravity = studio.stairs.world.regions[p.region].gravity
+    let active = studio.stairs.world.portals.first { e in
+      let q = e.from.inverse.point(w.position)
+      return e.source == p.region && abs(q.z) < 0.5 && abs(q.x) <= e.halfWidth
+    }
+    let summary = String(
+      format: "Travel %.2f m   Ascent %.2f m   Metal %.1f MiB", p.travel, p.gain,
+      Double(device!.currentAllocatedSize) / 1_048_576)
+    studio.details = """
+      \(Staircase.names[p.region])    xyz \(vec(w.position))    look \(vec(w.look))
+      v \(vec(w.velocity+w.pose.up*w.vertical))    gravity \(vec(gravity))
+      Gate \(active.map { String($0.id) } ?? "–")   crossings \(w.crossings)   circuits \(studio.stairs.circuits)   cycle offset \(vec(p.composed.offset))
+      \(summary)
+      \(gallery.draws) draws   \(gallery.visible) visible / \(gallery.paths.count) paths   depth \(gallery.deepest) / \(studio.recursion)   \(studio.stats)
+      """
   }
 }

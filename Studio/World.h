@@ -21,6 +21,7 @@ typedef struct {
   Vertex *vertices;
   int size;
 } World;
+World staircaseMesh(int region);
 World generate(unsigned seed);
 Frame samplePath(RouteEdge e, float distance);
 #ifdef __cplusplus

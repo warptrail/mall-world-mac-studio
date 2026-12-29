@@ -330,3 +330,129 @@ World generate(unsigned seed) {
   memcpy(world.vertices, m.v.data(), world.size * sizeof(Vertex));
   return world;
 }
+
+// Each bay owns its mesh in landing coordinates. Material tags above 4
+// belong only to the spatial pass. +X faces the central light well.
+World staircaseMesh(int region) {
+  Mesh m;
+  Frame f = {{0,0,0},{0,1,0},{0,0,-1}};
+  auto box = [&](int c,float x,float y,float z,float w,float h,float d) {
+    m.box(f,c,x,y,z,w,h,d);
+  };
+  const V X{1,0,0}, Y{0,1,0}, Z{0,0,1};
+  const int wine=0x74243e, brass=0x5e2ac59, glass=0x69bd1cd, ivory=0xf6e4cc;
+  const int neon[] = {0x1ff86b2,0x173ffdc,0x1ffbc66,0x1bfadff};
+  int light=neon[region], trim=region%2?jade:wine;
+  box(tile,0,-.21,0,6,.42,6);
+  box(tile,0,2.79,-12.5,6,.42,3);
+  for(float x:{-2.64f,2.64f}) {
+    box(brass,x,.005,0,.05,.01,6);
+    box(trim,x*.96,.006,0,.115,.01,6);
+  }
+  for(float r:{.74f,.89f,1.24f,1.32f})
+    m.ring(r<1?jade:brass,Y*.012f,X,Z,r,.028,32);
+  for(int i=0;i<16;i++) {
+    float a=i*pi/8;
+    V d=cosf(a)*X+sinf(a)*Z, b=cross(d,Y), o=.009f*Y;
+    m.quad(i%2?trim:brass,o+d*.12f,o+d*.6f+b*.12f,o+d*(i%2?1.17f:.7f),o+d*.6f-b*.12f);
+  }
+  for(int i=0;i<20;i++) {
+    float y=.15*(i+1),z=-3.2-.4*i;
+    box(ivory,0,y-.32,z,6,.64,.4);
+    box(trim,0,y-.085,z+.201,5.85,.071,.008);
+    box(brass,0,y-.022,z+.204,6,.032,.018);
+    for(float x:{-2.45f,2.45f}) box(bulb,x,y-.08,z+.21,.56,.024,.01);
+  }
+  // Brass stringer and cove under the exposed side of the stair.
+  m.line(trim,{2.93,-.32,-3},{2.93,2.68,-11},X,.23);
+  m.line(light,{3.055,-.34,-3},{3.055,2.66,-11},X,.038);
+  box(trim,2.94,2.78,-12.5,.16,.4,3);
+  box(light,3.03,2.78,-12.5,.04,.043,3);
+  // Fluted gallery with backlit arches and recessed coves.
+  for(int i=0;i<4;i++) {
+    float z=1-4*i, base=std::clamp((-z-3)*.375f,0.f,3.f);
+    box(ink,-3.16,2,z, .3,11,4);
+    box(glass,-3.0,base+1.5,z,.04,4,3.43);
+    for(int j=-2;j<=2;j++) box(brass,-2.97,base+1.6,z+j*.56,.04,4,.038);
+    V o={-2.96f,base+2.45f,z};
+    m.ring(trim,o,Z,Y,1.73,.26,24,pi);
+    m.ring(light,o+X*.08f,Z,Y,1.58,.051,24,pi);
+    for(float s:{-1.f,1.f}) {
+      box(ivory,-2.92,2,z+s*1.85,.32,10,.28);
+      for(float h:{.24f,2.4f,4.8f}) box(brass,-2.91,base+h,z+s*1.85,.38,.12,.32);
+    }
+    box(stone,-2.38,base+4.67,z,1.6,.32,4);
+    box(light,-1.6,base+4.62,z,.05,.055,4);
+    for(float k:{-1.f,1.f}) box(bulb,-2.1,base+4.5,z+k,.24,.05,.24);
+  }
+  box(ink,-3.17,3,-13,.32,10,2);
+  box(trim,0,2,3.13,6,9,.26);
+  for(int j=-5;j<=5;j++) box(brass,j*.53,2,2.97,.04,8,.08);
+  // Distant balcony, clerestory and overhead skylight ribs.
+  box(jade,0,5.45,2.67,6,.55,1.5);
+  box(light,0,5.44,1.9,6,.063,.05);
+  box(glass,0,6.18,1.98,6,.92,.08);
+  box(brass,0,6.66,1.98,6,.08,.12);
+  for(int j=0;j<5;j++) {
+    float z=2.9-j*3.4;
+    m.line(brass,{-3,8,z},{3,9,z},Z,.09);
+    m.line(ivory,{3,9,z},{8.5,10,z},Z,.12);
+  }
+  m.line(brass,{3,9,3},{3,9,-14},X,.09);
+  // Open-sided rails. The return at the landing leaves the whole entrance clear.
+  for(float x:{-2.77f,2.77f}) {
+    for(int j=0;j<=22;j++) {
+      float z=-3-.5*j,y=std::min(3.f,.1875f*j);
+      box(brass,x,y+.48,z,.048,1,.048);
+    }
+    for(float h:{.18f,.87f,1.f}) {
+      m.line(brass,{x,h,-3},{x,h+3,-11},X,h==1?.094:.036);
+      m.line(brass,{x,h+3,-11},{x,h+3,-14},X,h==1?.094:.036);
+    }
+    m.ball(bulb,{x,1.13,-3},.14,6);
+  }
+
+  // Hanging directory with enamel face, destination letter and up arrow.
+  box(brass,0,5.95,-12,3.26,1.09,.16);
+  box(ink,0,5.95,-11.9,3.15,.98,.06);
+  for(float x:{-1.38f,1.38f}) box(brass,x,7.1,-12,.036,1.5,.036);
+  const int letters[][7]={{14,17,17,31,17,17,17},{30,17,17,30,17,17,30},
+                          {15,16,16,16,16,16,15},{30,17,17,17,17,17,30}};
+  for(int y=0;y<7;y++) for(int x=0;x<5;x++)
+    if(letters[(region+1)%4][y]&(16>>x)) box(light,-.83+x*.1,6.25-y*.1,-11.85,.101,.101,.04);
+  box(bulb,.57,5.93,-11.85,.065,.57,.04);
+  for(float s:{-1.f,1.f}) m.line(bulb,{.57,6.22,-11.85},{.57f+s*.28f,5.94,-11.85},Z,.064);
+  // Palm leaves are folded tapered blades.
+  V pot={-2.42,0,2.34};
+  box(jade,pot.x,.36,pot.z,.88,.72,.88);
+  box(brass,pot.x,.73,pot.z,.93,.09,.93);
+  for(int j=0;j<22;j++){
+    float a=j*2.4f;
+    V d=cosf(a)*X+sinf(a)*Z, side=cross(d,Y)*.16f;
+    V o=pot+Y*.74f, mid=o+d*.48f+Y*(.8f+.24f*(j%4)), tip=mid+d*.61f-Y*.34f;
+    m.quad(j%2?0x246356:0x39815c,o,mid+side,tip,mid-side);
+  }
+  if(region==0) {
+    V o={-1.95,0,-1.6};
+    box(tile,o.x,.47,o.z,.74,.94,.74);
+    for(float y:{.07f,.95f}) box(brass,o.x,y,o.z,.84,.1,.84);
+    int fox=0x7ffb331;
+    m.ball(fox,o+Y*1.28f,.31,6);
+    V head=o+Y*1.69f-X*.06f;
+    m.ball(fox,head,.29,5);
+    m.ball(fox,head+X*.19f+Z*.13f-Y*.07f,.16,4);
+    m.ball(ink,head+X*.31f+Z*.21f-Y*.08f,.055,4);
+    for(float s:{-1.f,1.f}) {
+      V ear=head+Y*.17f+s*.15f*(X+Z);
+      V peak=ear+Y*.29f;
+      m.quad(fox,ear-X*.12f,ear+Z*.14f,peak,ear-Z*.12f);
+      m.ball(ink,head+Y*.035f+X*.19f+Z*.16f+s*.09f*(X+Z),.034,4);
+    }
+    m.line(fox,o+Y*1.11f,o+Y*1.36f-X*.51f,Z,.19);
+  }
+  World w{};
+  w.size=int(m.v.size());
+  w.vertices=(Vertex*)malloc(w.size*sizeof(Vertex));
+  memcpy(w.vertices,m.v.data(),w.size*sizeof(Vertex));
+  return w;
+}
