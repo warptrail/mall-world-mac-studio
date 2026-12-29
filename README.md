@@ -1,28 +1,85 @@
-# mall-world-mac-studio • The Impossible Atrium
+# mall-world-mac-studio
 
-Native ARM64 macOS 14+ vertical slice built on the Astral Metal preview. The WebGL 2 Relativity reference lives in the separate warptrail/mall-world-engine repository on v2.1-relativity. This target builds independently. Xcode needs its Metal toolchain.
+A native macOS engine for exploring and editing impossible architecture. In the first playable world, **The Impossible Atrium**, six courts wrap around a ringed sun. Walk up a curved escalator and gravity turns with you. Keep climbing and you can arrive back at Iris Court.
 
-From the folder containing mall-world-mac-studio.xcodeproj run
+**Play** gives you free movement through the mall. **Studio** lets you follow a guided route, change the lighting and save a camera setup. Both modes use the same world and Metal renderer in one app.
+
+## Build and launch
+
+Use an Apple Silicon Mac running macOS 14 or later with Xcode and its Metal toolchain installed. The app runs independently of the web engine. The test script also uses Python 3.
+
+Open [mall-world-mac-studio.xcodeproj](mall-world-mac-studio.xcodeproj) in Xcode, choose the **mall-world-mac-studio** scheme and **My Mac**, then press **⌘R**. For a Release build, run these commands from the repository root.
 
 ```sh
-bash test.sh
-xcodebuild -list -project mall-world-mac-studio.xcodeproj
-xcodebuild -project mall-world-mac-studio.xcodeproj -scheme mall-world-mac-studio -configuration Release -derivedDataPath build build
+xcodebuild -project mall-world-mac-studio.xcodeproj \
+  -scheme mall-world-mac-studio \
+  -configuration Release \
+  -derivedDataPath build build
+
 open build/Build/Products/Release/mall-world-mac-studio.app
 ```
 
-Click the viewport to capture the mouse. Escape pauses and releases it. Use WASD, Shift to sprint, Control to crouch, Space to jump, F to fly, R to return to the last grounded court or shop, B for camera effects and M for sound. Space and Control change altitude in flight. Exit flight to recover. Command-S and Command-O save and open JSON. The Studio button restores the guided camera and lighting editor.
+## Take a first walk
 
-## Places to try
+1. **Ride the bend.** Click the viewport at Iris Court and walk straight onto the escalator toward Lyra. Press **E** near the stairs to stop the motor, then press it again to restart. Watch how the horizon changes as you cross the bend.
+2. **Complete the loop.** Follow the illuminated stairs through Lyra, Vesper, Solstice, Orion and Opal to return to Iris. Two alternate links bring the total to eight. You can traverse every link in either direction.
+3. **Find the portal.** From the starting view, strafe left into West Arcade. Turn around to find the Iris and Echo shops. Walk through a glowing frame at the back of one shop to emerge in the other.
 
-- Walk straight onto the escalator. Press E near the stairs to stop or restart the motor. Walk over the bend, look for the next illuminated staircase and continue until Iris returns. All eight links permit independent movement in either direction.
-- From the starting view strafe left into West Arcade. Look behind you for Iris and Echo. Step through a glowing frame in the back to exit by way of the other shop. Vinyl is across the balcony.
-- Toggle the developer display with the grave key. Release the cursor to enter commands. Try court 0 through court 5, fly, fx or reset. The resolution button caps the drawable within 1920 × 1080 while preserving aspect ratio.
+## Play controls
 
-## Implementation and limits
+| Input | Action |
+| --- | --- |
+| Click the viewport / Esc | Capture the mouse / pause and release it |
+| Mouse / W A S D | Look around / move |
+| Shift / Control / Space | Sprint / crouch / jump |
+| E | Toggle a nearby escalator motor |
+| F | Enter flight or return to safe ground |
+| Space / Control in flight | Ascend / descend |
+| R | Recover to the last safe grounded position |
+| B / M | Toggle camera effects / sound |
+| Grave accent (&#96;) | Toggle the developer console |
 
-Source baseline warptrail/mall-world-engine d29a7d8ef99ffc745fc49cd24e337969bc3ac43b. World.cpp translates src/model.js randomness and relativity/world.js topology and sampling, plus scene.js geometry. Walker.swift simulates at 120 Hz on local court planes and curved link surfaces with independent lateral motion, vertical impulses and quaternion transport. Rail and shop constraints use authored walkable bounds. These do not model every decorative mesh. The reference camera and ringed sun from app.js remain in Studio mode.
+Press **Esc** to release the pointer before using the toolbar. Choose **1080p cap** to fit the drawable within 1920 × 1080 while preserving its aspect ratio. Choose **Retina** to restore native resolution.
 
-The paired portal maps (x,y,z) to (-18-x,y,16-z) and rotates velocity and view by a half turn. Renderer.metal draws the transformed world through a clipped aperture at one level. Portal previews are local to the shop. The renderer batches the static environment into one buffer. Frame times measure draw cadence. Ambience.swift synthesizes ventilation, electrical hum, machinery, water and steps. Use headphones for stereo direction.
+In the console, enter `court 0` through `court 5` to jump to a court. Use `reset` to restart the player, `fly` to toggle flight or `fx` to toggle camera effects.
 
-This level uses seed 2107. Other seeds require validating that the extension does not intersect generated links. JSON is a prototype, separate from the proposed .mallworld format. The WebGL reflection path is untouched. The native shader approximates solar reflection. Full recursive views, general architectural generation, streaming, additional console tools, announcements and broad performance qualification remain future work.
+## Set up a shot in Studio
+
+Choose **Studio** and open the inspector. Select **Iris Court** to choose a route. Use **Walk**, **Pause** and **Reverse** to position the guided camera. Select **Sun & lighting** to adjust exposure, rail and gallery lights, and solar glow. Choose **Play** to see the lighting while walking freely.
+
+**⌘S** opens Save Project As. **⌘O** opens a saved JSON file and switches to the mode recorded by its format.
+
+| Save from | What the file contains |
+| --- | --- |
+| Play (version 2) | Player state, recovery position and the Studio project, including lighting |
+| Studio (version 1) | Seed, route, distance, camera angles, travel direction and lighting |
+
+Save from **Play** if you want to resume mid-walk. A Studio file stores the guided camera separately from the player. Both formats currently use seed **2107**. The proposed `.mallworld` package format is not yet supported.
+
+## Engine layout
+
+| Source | Responsibility |
+| --- | --- |
+| [World.cpp](Studio/World.cpp) and [World.h](Studio/World.h) | Seeded C++20 geometry, route topology, surface sampling and the interface to Swift |
+| [Walker.swift](Studio/Walker.swift) | 120 Hz movement, local gravity, collision bounds, recovery and portal crossings |
+| [Renderer.swift](Studio/Renderer.swift) and [Renderer.metal](Studio/Renderer.metal) | Metal viewport, camera, input, shading and clipped portal views |
+| [MallWorldMacStudio.swift](Studio/MallWorldMacStudio.swift) | SwiftUI controls, mode switching, inspector and JSON persistence |
+| [Ambience.swift](Studio/Ambience.swift) | Procedural stereo sound for machinery, ventilation, water and footsteps |
+
+The geometry and route model derive from [Mall World Engine v2.1 Relativity](https://github.com/warptrail/mall-world-engine/tree/d29a7d8ef99ffc745fc49cd24e337969bc3ac43b/scenes/astral-arcade/engine/relativity). The native implementation uses its own build and runtime. The [seed 2107 fixture](Tests/seed-2107.json) preserves the reference route data for regression tests.
+
+## Verify a change
+
+```sh
+bash test.sh
+```
+
+The suite compares all eight links with the reference fixture and exercises the court loop, gravity transitions, jumping, crouching, collision bounds, motor controls, recovery, portals and JSON round trips.
+
+For a manual save check, stop halfway around a bend in Play, save, quit and reopen the file. Compare your position, facing direction and local horizon, then walk across the seam in both directions. See [PROGRESS.md](PROGRESS.md) for recorded checks and remaining work.
+
+## Current limits
+
+- The West Arcade layout and collision bounds are authored for seed 2107. Decorative geometry can extend beyond the collision surfaces.
+- Portal previews render one level deep. The native shader approximates the solar reflection.
+- Studio currently supports route selection, camera placement and lighting edits. General mesh editing and world streaming remain future work.
