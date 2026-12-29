@@ -11,3 +11,7 @@ build/topology
 swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h Studio/{Walker,Topology,Staircase,GravityAtlas,Dreamwalker,ArcadeMesh,Aperture}.swift Tests/AtlasChecks.swift build/world.o -lc++ -o build/atlas && build/atlas
 build/atlas save build/bend-session.json
 build/atlas reopen build/bend-session.json
+
+sacred=(Studio/{Walker,Topology,Staircase,GravityAtlas,SacredGeometry,Heptagon}.swift)
+swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h "${sacred[@]}" Tests/Geometry.swift build/world.o -lc++ -o build/geometry
+build/geometry
