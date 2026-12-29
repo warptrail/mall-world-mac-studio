@@ -83,3 +83,25 @@ For a manual save check, stop halfway around a bend in Play, save, quit and reop
 - The West Arcade layout and collision bounds are authored for seed 2107. Decorative geometry can extend beyond the collision surfaces.
 - Portal previews render one level deep. The native shader approximates the solar reflection.
 - Studio currently supports route selection, camera placement and lighting edits. General mesh editing and world streaming remain future work.
+
+## The Infinite Staircase
+
+In Play, select **Infinite Staircase**. Click the viewport and press **E** near the golden fox to light it. Walk straight up to the next mosaic, turn **right** and repeat four times. Look right across the rails partway up a flight. The level below is another view into the same graph. Use **Esc** to change recursion depth (1–8), switch back to the Atrium or save. **⌘S** and **⌘O** support a separate version 3 staircase JSON session including the graph, fox, player, counters and safe pose. This format is specific to the experiment.
+
+While captured, use **F1** for telemetry, **F2** for portals, **F3** for the graph, **F4** for axes, **F5** for gravity, **F6** for the unfolded elevation diagram and tinted instances, **F7** for floor guides, **F8** for flight and **F9** to reset. Use Fn with the function keys if macOS intercepts them, or use the **Topology** menu. **R** returns to safe ground. The Atrium's Studio inspector is available after switching back to that scene.
+
+```sh
+bash test.sh
+xcodebuild -project mall-world-mac-studio.xcodeproj -scheme mall-world-mac-studio \
+  -configuration Release -derivedDataPath build/spatial build
+app=build/spatial/Build/Products/Release/mall-world-mac-studio.app
+open "$app" --args --stairs
+```
+
+For a repeatable moving 1080p sample, run the binary directly with the app closed. The benchmark exits automatically. Omit `--tour` for a stationary sample. Add `--capture` for a Metal frame beside the app.
+
+```sh
+"$app/Contents/MacOS/mall-world-mac-studio" --stairs --benchmark --tour
+```
+
+See [Spatial topology](SpatialTopology.md) for the coordinate conventions, rendering tradeoffs, recording recipe and test limits.
