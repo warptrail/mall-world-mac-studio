@@ -1,5 +1,6 @@
 import MetalKit
 import SwiftUI
+import simd
 
 let courts = ["Iris", "Solstice", "Opal", "Vesper", "Orion", "Lyra"]
 struct Project: Codable {
@@ -10,6 +11,26 @@ struct Project: Codable {
 }
 
 final class Studio: ObservableObject {
+  var links = [RouteEdge]()
+  var player = Walker()
+  @Published var play = true
+  @Published var captured = false
+  @Published var debug = false
+  @Published var notice = ""
+  @Published var region = "Iris Court"
+  @Published var compact = false
+  @Published var details = ""
+  func run(_ line: String) {
+    let args = line.lowercased().split(separator: " ")
+    switch args.first {
+    case "court":
+      if args.count == 2, let i = Int(args[1]), (0..<6).contains(i) { player.teleport(i) }
+    case "fly": if player.flying { player.recover() } else { player.flying = true }
+    case "reset": player = Walker()
+    case "fx": player.effects.toggle()
+    default: notice = "Try court 2, fly, reset or fx"
+    }
+  }
   @Published var project = Project()
   @Published var walking = false
   @Published var stats = "Preparing Metal…"
@@ -58,7 +79,10 @@ final class Studio: ObservableObject {
     do {
       let encoder = JSONEncoder()
       encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-      try encoder.encode(project).write(to: url, options: .atomic)
+      let data =
+        try play
+        ? encoder.encode(Session(player: player, lighting: project)) : encoder.encode(project)
+      try data.write(to: url, options: .atomic)
     } catch { NSApp.presentError(error) }
   }
   func load() {
@@ -66,12 +90,32 @@ final class Studio: ObservableObject {
     let panel = NSOpenPanel()
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
-      let p = try JSONDecoder().decode(Project.self, from: Data(contentsOf: url))
+      let data = try Data(contentsOf: url)
+      if let session = try? JSONDecoder().decode(Session.self, from: data) {
+        let a = session.player
+        func valid(_ pose: Pose) -> Bool {
+          guard (0..<6).contains(pose.court) else { return false }
+          if pose.link != -1 && !links.indices.contains(pose.link) { return false }
+          if simd_length(pose.floor) > 10000 { return false }
+          if abs(simd_length(pose.up) - 1) > 0.01 { return false }
+          if abs(simd_length(pose.facing) - 1) > 0.01 { return false }
+          return abs(simd_dot(pose.up, pose.facing)) < 0.01
+        }
+        guard session.version == 2, session.seed == 2107, valid(a.pose), valid(a.safe),
+          routes.indices.contains(session.lighting.route)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        player = a
+        project = session.lighting
+        play = true
+        return
+      }
+      let p = try JSONDecoder().decode(Project.self, from: data)
       guard p.version == 1, p.seed == 2107, routes.indices.contains(p.route), p.distance >= 0,
         p.distance <= Float(routes[p.route].length), (0.4...1.6).contains(p.exposure),
         (0...2).contains(p.lamps), (0...2).contains(p.halo), abs(p.pitch) <= 1.35,
         abs(p.yaw) < 100000
       else { throw CocoaError(.fileReadCorruptFile) }
+      play = false
       project = p
     } catch { NSApp.presentError(error) }
   }
@@ -80,7 +124,7 @@ final class Studio: ObservableObject {
 @main struct Astral: App {
   @StateObject var studio = Studio()
   var body: some Scene {
-    Window("Astral", id: "studio") {
+    Window("Dreamwalker", id: "studio") {
       Workspace(s: studio).preferredColorScheme(.dark)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
           _ in studio.walking = false
@@ -102,43 +146,67 @@ struct Workspace: View {
   let brass = Color(red: 1, green: 0.81, blue: 0.55)
   var body: some View {
     VStack(spacing: 0) {
-      HStack(spacing: 14) {
-        Image(systemName: "sun.max").foregroundStyle(brass)
-        Text("RELATIVITY").tracking(2.2).font(.caption.bold())
-        Divider().frame(height: 18)
-        Text("Seed 2107").monospacedDigit().foregroundStyle(.secondary)
-        Spacer()
-        Button("Reset", systemImage: "arrow.counterclockwise") { s.reset() }.keyboardShortcut(
-          "r", modifiers: [])
-        Button("Reverse", systemImage: "arrow.uturn.backward") { s.turn() }.disabled(
-          s.project.intro || s.project.distance == 0)
-        Button(s.walking ? "Pause" : "Walk", systemImage: s.walking ? "pause.fill" : "play.fill") {
-          s.walk()
-        }.keyboardShortcut(.space, modifiers: []).buttonStyle(.borderedProminent).tint(brass)
-          .foregroundStyle(.black)
-        Button {
-          s.inspector.toggle()
-        } label: {
-          Image(systemName: "sidebar.right")
-        }.help("Scene inspector")
-      }.padding(.horizontal, 18).frame(height: 52)
+      if s.play {
+        PlayBar(s: s)
+      } else {
+        HStack(spacing: 14) {
+          Button("Play") {
+            s.walking = false
+            s.play = true
+            s.inspector = false
+          }
+          Image(systemName: "sun.max").foregroundStyle(brass)
+          Text("RELATIVITY").tracking(2.2).font(.caption.bold())
+          Divider().frame(height: 18)
+          Text("Seed 2107").monospacedDigit().foregroundStyle(.secondary)
+          Spacer()
+          Button("Reset", systemImage: "arrow.counterclockwise") { s.reset() }.keyboardShortcut(
+            "r", modifiers: [])
+          Button("Reverse", systemImage: "arrow.uturn.backward") { s.turn() }.disabled(
+            s.project.intro || s.project.distance == 0)
+          Button(s.walking ? "Pause" : "Walk", systemImage: s.walking ? "pause.fill" : "play.fill")
+          {
+            s.walk()
+          }.keyboardShortcut(.space, modifiers: []).buttonStyle(.borderedProminent).tint(brass)
+            .foregroundStyle(.black)
+          Button {
+            s.inspector.toggle()
+          } label: {
+            Image(systemName: "sidebar.right")
+          }.help("Scene inspector")
+        }.padding(.horizontal, 18).frame(height: 52)
+      }
       Divider()
       HStack(spacing: 0) {
         ZStack(alignment: .bottomLeading) {
           MetalViewport(studio: s)
-          LinearGradient(
-            colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom
-          ).frame(height: 125).allowsHitTesting(false)
-          VStack(alignment: .leading, spacing: 5) {
-            Text(s.project.intro ? "Iris Court" : s.destination).font(
-              .system(size: 29, weight: .medium, design: .serif))
-            Text(
-              s.project.intro
-                ? "Iris → Lyra    /    14 steps up" : "Flight \(s.project.route+1) of 6"
-            ).font(.callout).foregroundStyle(brass)
-          }.padding(22).allowsHitTesting(false)
+          if s.play {
+            if !s.captured {
+              VStack(alignment: .leading, spacing: 5) {
+                Text("Click to explore").font(.title3.bold())
+                Text(s.notice.isEmpty ? s.region : s.notice).foregroundStyle(brass)
+              }.padding(16).background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 12))
+                .padding(20).allowsHitTesting(false)
+            } else {
+              Circle().fill(.white).frame(width: 4, height: 4).shadow(radius: 2).frame(
+                maxWidth: .infinity, maxHeight: .infinity
+              ).allowsHitTesting(false)
+            }
+          } else {
+            LinearGradient(
+              colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom
+            ).frame(height: 125).allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 5) {
+              Text(s.project.intro ? "Iris Court" : s.destination).font(
+                .system(size: 29, weight: .medium, design: .serif))
+              Text(
+                s.project.intro
+                  ? "Iris → Lyra    /    14 steps up" : "Flight \(s.project.route+1) of 6"
+              ).font(.callout).foregroundStyle(brass)
+            }.padding(22).allowsHitTesting(false)
+          }
         }
-        if s.inspector {
+        if !s.play && s.inspector {
           Divider()
           VStack(alignment: .leading, spacing: 16) {
             Text("SCENE").font(.caption.bold()).tracking(2).foregroundStyle(.secondary)
@@ -177,10 +245,57 @@ struct Workspace: View {
       }
       Divider()
       HStack {
-        Text("Drag to look    ·    Space to walk or pause    ·    R to reset")
+        Text(
+          s.play
+            ? "WASD move   ·   Shift sprint   ·   Space jump   ·   Ctrl crouch   ·   E motor   ·   F fly   ·   R recover   ·   B effects"
+            : "Drag to look    ·    Space to walk or pause    ·    R to reset")
         Spacer()
         Text(s.stats).monospacedDigit()
       }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 18).frame(height: 34)
     }.frame(minWidth: 800, minHeight: 510).background(Color(red: 0.085, green: 0.08, blue: 0.115))
+  }
+}
+struct Session: Codable {
+  var seed = 2107
+  var version = 2
+  var player: Walker
+  var lighting: Project
+}
+struct PlayBar: View {
+  @ObservedObject var s: Studio
+  @State var command = ""
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack(spacing: 14) {
+        Image(systemName: "moon.stars.fill").foregroundStyle(.orange)
+        Text("DREAMWALKER").tracking(2).font(.caption.bold())
+        Divider().frame(height: 16)
+        Text("The Impossible Atrium").font(.system(.title3, design: .serif))
+        Spacer()
+        if s.captured {
+          Text("Esc   Release cursor").foregroundStyle(.secondary)
+        } else {
+          Button(s.compact ? "Retina" : "1080p cap") { s.compact.toggle() }
+          Button("Recover") { s.player.recover() }
+          Button("Console") { s.debug.toggle() }
+          Button("Studio") {
+            s.play = false
+            s.debug = false
+          }
+        }
+      }.padding(.horizontal, 18).frame(height: 48)
+      if s.debug {
+        HStack {
+          Text(s.details).font(.system(.caption, design: .monospaced))
+          Spacer()
+          if !s.captured {
+            TextField("court 0…5 / fly / reset / fx", text: $command).frame(width: 220).onSubmit {
+              s.run(command)
+              command = ""
+            }
+          }
+        }.padding(12)
+      }
+    }
   }
 }

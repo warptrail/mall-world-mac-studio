@@ -12,3 +12,10 @@
 - M2 8 GiB, 2320 × 1280, single sample, native resolution, depth32, 60 Hz target. Startup sample 35.4 fps / 28.22 ms, later 58.1 fps / 17.22 ms and 60 fps / 16.67 ms after reset. Draw cadence, not GPU timings.
 - ../Evidence/Iris-Metal-2107.png vs ../Evidence/relativity.png. Matched intro framing at slightly different aspect ratios. Simplified shading, blank signs, no true bloom. Main loop only, abrupt court turns. M4, Finder double-click, drag, resize/focus, Metal validation, full loop, lighting edits and save/reopen unverified.
 - Next verify inspector edits and JSON round trip across relaunch, then smooth court turns and test alternate links.
+
+## 2026-12-29 UTC — Dreamwalker · The Impossible Atrium
+- Owner pivot to playable exploration. GitHub v2.2-dreamwalker from d29a7d8ef99ffc745fc49cd24e337969bc3ac43b, verified 5b69f171658f0b3ba74e105c7229566a0266eea1 under native/Dreamwalker. Local native history branches from 35f3c7f. Prior Astral app remains available.
+- Release build and launch commands in README.md. Open ../Dreamwalker.app. SwiftUI / Metal retained for the measured M2 path and existing camera. WebGL remains the reference. No WebGPU benchmark.
+- bash test.sh passed seed fixture, path seams, jump, wall and rail limits, all eight forward links, continuous six-court cycle, recovery, motor, crouch, record shop, portal and Walker JSON. Observed live Iris to Lyra gravity rotation, portal count 1 in West Arcade, Escape, flight and recovery, motor switch, reset and resolution cap across test builds.
+- Apple M2 8 GiB, native single-sample Metal, 141948 triangles. Startup 34 fps at 2320×1288, later sample 57.5. Capped movement sample 60 fps / 16.67 ms at 1920×1066. Not a sustained 1080p benchmark. Capture ../Evidence/Dreamwalker-2107.png.
+- Fixed seed, authored collision envelopes, one portal pair, three shops. See README for limits. No formal M4 results, listening test, save panel relaunch or GPU validation. Next verify save/relaunch while on the bend and backwards portal crossing at oblique angles. Validate clearance before generalizing west arcade to new seeds.

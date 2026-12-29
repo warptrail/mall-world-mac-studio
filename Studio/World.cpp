@@ -108,7 +108,7 @@ struct Mesh {
         ball(glow[i], t.foot + r * x - f * z - a * 1.33f, .27, 8);
       }
     for (int j = 0; j < 6; j++)
-      if (!dot(a, axes[j]) && !connected[j]) {
+      if (!dot(a, axes[j]) && !connected[j] && !(i == 0 && j == 3)) {
         Frame wall = {t.foot, -a, axes[j]};
         box(wall, jade, 0, 1.8, -3.98, 6, 3.6, .24);
         box(wall, ink, 0, 2.9, -3.84, 4, .67, .04);
@@ -143,15 +143,93 @@ struct Mesh {
       }
     }
   }
+  // Five-row enamel marquee lettering, laid out in the local wall frame.
+  void sign(Frame t, const char *word, int c, float x, float y, float z,
+            float unit) {
+    const int glyphs[] = {
+        0x2bed, 0x6bae, 0x3923, 0x6b6e, 0x79a7, 0x79a4, 0x396b, 0x5bed, 0x7497,
+        0x126a, 0x5bad, 0x4927, 0x5fed, 0x5f6d, 0x7b6f, 0x6ba4, 0x7b7b, 0x6bad,
+        0x388e, 0x7492, 0x5b6f, 0x5b6a, 0x5bfd, 0x5aad, 0x5a92, 0x72a7};
+    float start = x - (strlen(word) * 4.f - 2) * unit * .5f;
+    for (int k = 0; word[k]; k++)
+      for (int i = 0; i < 15; i++)
+        if (glyphs[word[k] - 'A'] & (1 << (14 - i)))
+          box(t, c, start + (4 * k + i % 3) * unit, y + (2 - i / 3) * unit, z,
+              unit * .95, unit * .95, .012);
+  }
+  void gallery() {
+    Frame t = {{0, -16, 0}, {0, 1, 0}, {0, 0, -1}};
+    box(t, tile, -9.5, -.13, 0, 11, .26, 5);
+    box(t, ink, -14.9, 1.7, 0, .2, 3.5, 5);
+    for (float y : {.04f, 1.04f}) {
+      box(t, gold, -12.7, y, -2.44, 4.6, .07, .07);
+      box(t, gold, -5.8, y, -2.44, 3.6, .07, .07);
+    }
+    for (int i = 0; i < 12; i++)
+      if (abs(5 - i) > 1)
+        box(t, gold, -4 - i, .51, -2.44, .045, 1, .045);
+    // The record shop faces the two linked bookshops.
+    box(t, tile, -9, -.13, -5, 5, .26, 5);
+    box(t, ink, -9, 3.45, -5, 5, .24, 5);
+    box(t, jade, -9, 1.7, -7.45, 5, 3.5, .14);
+    for (float s : {-1.f, 1.f}) {
+      box(t, ink, -9 + s * 2.45, 1.7, -5, .15, 3.45, 5);
+      box(t, rose, -9 + s * 1.94, 1.4, -2.55, 1.1, 2.8, .12);
+      box(t, glow[4], -9 + s * 1.37, 1.37, -2.44, .055, 2.75, .045);
+      for (int j = 0; j < 4; j++) {
+        float z = -3.45 - j;
+        box(t, gold, -9 + s * 2.28, 1.45, z, .16, 2.35, .97);
+        ring(glow[j], {-9 + s * 2.15f, -14.22f, z}, {0, 1, 0}, {0, 0, 1}, .38,
+             .07, 24);
+      }
+    }
+    box(t, ink, -9, 3, -2.5, 5, .65, .26);
+    box(t, bulb, -9, 3.26, -5, 2.8, .08, .12);
+    for (float rad : {.22f, .46f, .68f, 1.f})
+      ring(glow[4], {-9, -14.34, -7.32}, {1, 0, 0}, {0, 1, 0}, rad, .045, 48);
+    sign(t, "VINYL", glow[4], -9, 3, -2.345, .075);
+    for (float x : {-6.f, -12.f}) {
+      int neon = x == -6 ? glow[0] : glow[2];
+      box(t, tile, x, -.13, 5.25, 5.1, .26, 5.5);
+      box(t, ink, x, 3.61, 5.25, 5.1, .18, 5.5);
+      for (float s : {-1.f, 1.f}) {
+        box(t, jade, x + s * 2.5, 1.75, 5.25, .17, 3.5, 5.5);
+        for (float z : {2.55f, 6.96f}) {
+          box(t, ink, x + s * 1.96, 1.75, z, 1.18, 3.5, .16);
+          box(t, gold, x + s * 1.38, 1.55, z - .11, .09, 3.1, .08);
+          for (int j = 0; j < 5; j++)
+            box(t, neon, x + s * 1.96, .6 + j * .43, z - .09, .84, .035, .04);
+        }
+        box(t, neon, x + s * 1.36, 1.6, 7.96, .07, 3.2, .08);
+        for (int j = 0; j < 3; j++) {
+          box(t, rose, x + s * 2.39, .7 + j * .76, 4.8, .14, .05, 3.5);
+          for (int k = 0; k < 10; k++)
+            box(t, (k + j) % 3 ? gold : neon, x + s * 2.35, .94 + j * .76,
+                3.3 + k * .31, .11, .4, .16);
+        }
+      }
+      box(t, ink, x, 3.12, 2.55, 5.1, .8, .26);
+      box(t, neon, x, 2.75, 2.39, 4.98, .04, .04);
+      sign({t.foot, t.up, -t.forward}, x == -6 ? "IRIS" : "ECHO", neon, -x, 3.1,
+           -2.39, .08);
+      ring(neon, {x + 1.5f, -12.85, 2.39}, {1, 0, 0}, {0, 1, 0}, .26, .052, 28);
+      for (float z : {3.4f, 5.4f, 7.4f})
+        box(t, bulb, x, 3.47, z, 2.6, .05, .12);
+      box(t, neon, x, .016, 7.96, 2.7, .02, .08);
+      box(t, neon, x, 3.2, 7.96, 2.7, .08, .08);
+    }
+    box(t, ink, -9, 1.7, 2.55, 1.1, 3.5, .18);
+  }
   void flight(RouteEdge e) {
     float w = e.width, rise = .17f * e.steps, step = (run - 4) / e.steps;
     int light = glow[e.b];
     Frame start = samplePath(e, 0);
     for (int k = 0; k < e.steps; k++) {
       float y = (k + 1) * .17, z = -4 - (k + .5) * step;
-      box(start, stone, 0, y - .25, z, w, .5, step + .002);
-      box(start, k % 3 ? gold : light, 0, y - .045, z + step / 2 + .006, w, .05,
-          .018);
+      box(start, e.a == 0 && e.b == 5 ? 0x3eedbcc : stone, 0, y - .25, z, w, .5,
+          step + .002);
+      box(start, e.a == 0 && e.b == 5 ? 0x475bcff : (k % 3 ? gold : light), 0,
+          y - .045, z + step / 2 + .006, w, .05, .018);
     }
     for (int k = 0; k < 30; k++) {
       Frame t = samplePath(e, run + arc * (k + .5) / 30);
@@ -200,6 +278,9 @@ struct Mesh {
     for (int k = 0; k < 4; k++)
       box(end, k % 2 ? light : bulb, 0, 3.46, -4 - len * (k + .5) / 4, w + .6,
           .06, .12);
+    const char *names[] = {"IRIS",   "SOLSTICE", "OPAL",
+                           "VESPER", "ORION",    "LYRA"};
+    sign(start, names[e.b], light, 0, rise + 3.42, -run + .36, .078);
     box(start, ink, 0, rise + 3.42, -run + .22, w + .24, .69, .24);
   }
 };
@@ -235,6 +316,7 @@ World generate(unsigned seed) {
     m.court(i, linked[i]);
   for (int i = 0; i < world.count; i++)
     m.flight(world.edges[i]);
+  m.gallery();
   m.ball(0x2ff9b60, V{}, 1.37, 36);
   for (int i = 0; i < 4; i++) {
     float y = i * .21f;
@@ -243,7 +325,7 @@ World generate(unsigned seed) {
     m.ring(i % 2 ? bulb : 0x19bffff, V{}, u, v, 2.4 + i * .4, i ? .05 : .126,
            100);
   }
-  world.size = m.v.size();
+  world.size = static_cast<int>(m.v.size());
   world.vertices = (Vertex *)malloc(world.size * sizeof(Vertex));
   memcpy(world.vertices, m.v.data(), world.size * sizeof(Vertex));
   return world;

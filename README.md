@@ -1,14 +1,28 @@
-# Mall World Studio — Astral
-Relativity 2.1, seed 2107. Apple Silicon, macOS 14+, Xcode with Metal compiler.
+# Dreamwalker • The Impossible Atrium
+
+Native ARM64 macOS 14+ vertical slice built on the Astral Metal preview. The original WebGL 2 Relativity experience remains in scenes/astral-arcade/engine. This target builds independently. Xcode needs its Metal toolchain.
+
+From the folder containing MallWorldAstral.xcodeproj run
 
 ```sh
+bash test.sh
 xcodebuild -list -project MallWorldAstral.xcodeproj
-xcodebuild -project MallWorldAstral.xcodeproj -scheme MallWorldAstral -configuration Release -derivedDataPath build build
-open 'build/Build/Products/Release/Mall World Studio — Astral.app'
-clang++ -std=c++20 Studio/World.cpp Tests/check.cpp -o build/check
-build/check | python3 Tests/check.py Tests/seed-2107.json
+xcodebuild -project MallWorldAstral.xcodeproj -scheme MallWorldAstral -configuration Release -derivedDataPath build/Dreamwalker build
+open build/Dreamwalker/Build/Products/Release/Dreamwalker.app
 ```
 
-Space walks to the next court or pauses. Drag to look. Reverse mid-flight. R resets the camera. The sidebar offers lighting controls and jumps to main departures. Command-S and Command-O use prototype JSON for seed 2107 only. For a drawable PNG and startup timing next to the app, launch with --args --capture.
+Click the viewport to capture the mouse. Escape pauses and releases it. Use WASD, Shift to sprint, Control to crouch, Space to jump, F to fly, R to return to the last grounded court or shop, B for camera effects and M for sound. Space and Control change altitude in flight. Exit flight to recover. Command-S and Command-O save and open JSON. The Studio button restores the guided camera and lighting editor.
 
-Based on warptrail/mall-world-engine v2.1-relativity d29a7d8ef99ffc745fc49cd24e337969bc3ac43b. Under scenes/astral-arcade/engine, src/model.js RNG and relativity/world.js topology and sample frames map to Studio/World.cpp. Its mesh builder translates relativity/scene.js and the central sun from app.js. Renderer.swift implements the app.js intro and path camera. Astral.metal approximates lighting, tile shading, fog and glow in one depth-tested raster pass.
+## Places to try
+
+- Walk straight onto the escalator. Press E near the stairs to stop or restart the motor. Walk over the bend, look for the next illuminated staircase and continue until Iris returns. All eight links permit independent movement in either direction.
+- From the starting view strafe left into West Arcade. Look behind you for Iris and Echo. Step through a glowing frame in the back to exit by way of the other shop. Vinyl is across the balcony.
+- Toggle the developer display with the grave key. Release the cursor to enter commands. Try court 0 through court 5, fly, fx or reset. The resolution button caps the drawable within 1920 × 1080 while preserving aspect ratio.
+
+## Implementation and limits
+
+Source baseline warptrail/mall-world-engine d29a7d8ef99ffc745fc49cd24e337969bc3ac43b. World.cpp translates src/model.js randomness and relativity/world.js topology and sampling, plus scene.js geometry. Walker.swift simulates at 120 Hz on local court planes and curved link surfaces with independent lateral motion, vertical impulses and quaternion transport. Rail and shop constraints use authored walkable bounds. These do not model every decorative mesh. The reference camera and ringed sun from app.js remain in Studio mode.
+
+The paired portal maps (x,y,z) to (-18-x,y,16-z) and rotates velocity and view by a half turn. Astral.metal draws the transformed world through a clipped aperture at one level. Portal previews are local to the shop. The renderer batches the static environment into one buffer. Frame times measure draw cadence. Ambience.swift synthesizes ventilation, electrical hum, machinery, water and steps. Use headphones for stereo direction.
+
+This level uses seed 2107. Other seeds require validating that the extension does not intersect generated links. JSON is a prototype, separate from the proposed .mallworld format. The WebGL reflection path is untouched. The native shader approximates solar reflection. Full recursive views, general architectural generation, streaming, additional console tools, announcements and broad performance qualification remain future work.
