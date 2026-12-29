@@ -51,20 +51,27 @@ struct Walker: Codable {
   static let dt: Float = 1 / 120
   mutating func step(_ input: Controls, _ links: [RouteEdge]) {
     let dt = Self.dt
+    integrate(input)
+    if flying {
+      pose.floor += velocity * dt
+      return
+    }
+    if pose.link < 0 { moveCourt(links) } else { moveFlight(links[pose.link]) }
+    if grounded && pose.link < 0 { safe = pose }
+  }
+  mutating func integrate(_ input: Controls, gravity: Float = 15) {
+    let dt = Self.dt
     var wish = (flying ? look : pose.facing) * input.forward + right * input.strafe
     if flying { wish += pose.up * ((input.jump ? 1 : 0) - (input.duck ? 1 : 0)) }
     let speed: Float = input.duck && !flying ? 1.65 : input.sprint ? 6.4 : 3.45
     let delta = wish * (speed / max(1, length(wish))) - velocity
     let accel: Float = flying ? 35 : grounded ? 24 : 5
     velocity += delta * min(1, accel * dt / max(0.0001, length(delta)))
-    if flying {
-      pose.floor += velocity * dt
-      return
-    }
+    if flying { return }
     eye += (input.duck ? 1.01 - eye : 1.56 - eye) * dt * 14
     impact *= 0.91
     if input.jump && grounded && !input.duck { vertical = 5.3 }
-    vertical -= 15 * dt
+    vertical -= gravity * dt
     height += vertical * dt
     if height <= 0 {
       if vertical < -2 { impact = min(0.11, -vertical * 0.014) }
@@ -72,8 +79,6 @@ struct Walker: Codable {
       vertical = 0
       phase += length(velocity) * dt * 2.7
     }
-    if pose.link < 0 { moveCourt(links) } else { moveFlight(links[pose.link]) }
-    if grounded && pose.link < 0 { safe = pose }
   }
   // Court coordinates are unconstrained within the balcony and each open door.
   mutating func moveCourt(_ links: [RouteEdge]) {
