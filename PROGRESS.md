@@ -24,3 +24,7 @@
 - Native baseline 599808f, web reference v2.1-relativity d29a7d8. Continue Play and Studio together on main in ~/Developer/mall-world/DreamWalker. Older relative evidence and shortcut paths refer to ~/Developer/MallWorld.
 - bash test.sh passed all fixture and physics checks on Apple M2. README.md Release build succeeded with the installed Metal toolchain. Run open build/Dreamwalker/Build/Products/Release/Dreamwalker.app here.
 - Repository transition only. No runtime changes, new screenshots, interactive launch, frame measurements or M4 checks. Next save on a bend, quit, reopen and compare player position and orientation, then cross the portal backwards at an angle.
+
+## 2026-12-29 UTC — Private GitHub baseline
+- warptrail/DreamWalker was empty. The GitHub connector replayed the three native revisions with matching Git trees. Local 388109d corresponds to GitHub 90312d8. The original local IDs remain intact.
+- Only documentation changed since the tested Mac build. See README.md for launch and test commands. Direct Git authentication failed on this Mac. After authentication, fetch origin, verify matching trees and retain the original history when adopting origin/main. Next runtime check remains the save and reopen test on a bend.

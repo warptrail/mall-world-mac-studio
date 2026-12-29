@@ -1,6 +1,14 @@
 # DreamWalker | One native Mac engine
 
+The canonical source for all Mac work is the private [warptrail/DreamWalker](https://github.com/warptrail/DreamWalker) repository. Use its `main` branch as the baseline. Keep `origin` pointed at `https://github.com/warptrail/DreamWalker.git` for both fetch and push.
+
 All Studio work continues in the existing DreamWalker macOS app. Use `~/Developer/mall-world/DreamWalker` on `main` as the sole active Git repository. The old Astral checkout and the two-studio brief are historical references. Do not resume their separate app roadmaps.
+
+## Start from GitHub main
+
+Check the working tree and both origin URLs before syncing. Fetch origin and compare local main with origin/main. Fast-forward a clean, behind checkout with `git merge --ff-only origin/main`. Preserve local edits and unpublished commits. If Git authentication is unavailable, compare against GitHub through the connector and report any unverified state.
+
+The first GitHub import replayed the native revisions with new commit IDs. If the original local history and GitHub have different roots, compare their trees and preserve the original branch before adopting GitHub main. Never force-push or merge unrelated histories to reconcile the import. Use a clean clone of this same repository if needed. Keep mall-world-engine outside the native remotes.
 
 ## Working in this repository
 
