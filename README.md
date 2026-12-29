@@ -4,6 +4,47 @@ A native macOS engine for exploring and editing impossible architecture. In the 
 
 **Play** gives you free movement through the mall. **Studio** lets you follow a guided route, change the lighting and save a camera setup. Both modes use the same world and Metal renderer in one app.
 
+## v2.4 experiment · Cathedral of Gravity
+
+On `v2.4-sacred-architecture`, choose **Travel → Cathedral of Gravity** in the Grand Relativity Atrium or launch directly.
+
+```sh
+bash test.sh
+xcodebuild -list -project mall-world-mac-studio.xcodeproj
+xcodebuild -project mall-world-mac-studio.xcodeproj -scheme mall-world-mac-studio \
+  -configuration Release -derivedDataPath build/v24 build
+d=build/v24/Build/Products/Release
+open "$d/mall-world-mac-studio.app" --args --cathedral
+```
+
+1. Click the view at Aster Court. Hold **W** until you reach the moving stairs between ECHO and SEVEN. Release **W** and look up on the glass bend. Walk on into Bell Court. The five brass spokes lead to adjacent faces. Their colored tips match the destination signs.
+2. Follow a pink split diamond into **ECHO**. Your reflection changes handedness. The seven-sided sign at **SEVEN** leads to a hyperbolic arcade. **E** there returns you to the entrance court.
+3. Enter **ORCHID** through the pentagon. Each inner doorway makes you smaller relative to the store. The number of pentagons marks the floor. Follow **INFINITY** on the last floor to return near the foot of the stairs with a transformed frame. Use **RETURN** to leave. Walk through **INVERT** on the right to reach the perpendicular ceiling flight. A brass platform shuttles up and down on the left.
+4. Use **E** to stop or start the machinery, **R** to recover, **F1** for telemetry, **F** for free flight and **O** for orbit. **Esc** releases the pointer. **Geometry** switches between architecture, wireframe and combined views. Try **Observer** with **Polyhedral edges** and **District graph** together. Changing solid or recursion depth resets the walk. Changing bend shape during a ride puts you back on its departure face.
+5. **⌘S** and **⌘O** use a version 24 JSON walk, with generator inputs, body, room, motor clocks, transported frame, visited courts and hyperbolic chart position. Inspector overlays and editor camera are transient. **Travel → Grand Relativity Atrium** returns to the previous world and its Travel menu.
+
+### Reproduce evidence
+
+Run one binary at a time. The movie is silent. The capture writes `Cathedral.png` next to the app. Add one of `--rose`, `--garden`, `--sun`, `--orchid`, `--seven` or `--observer --wire` for a different view. The generic benchmark log calls accumulated travel “gain” in this scene. Its legacy portal depth field does not apply to the Cathedral.
+
+```sh
+app="$d/mall-world-mac-studio.app/Contents/MacOS/mall-world-mac-studio"
+"$app" --cathedral --benchmark --tour
+MTL_DEBUG_LAYER=1 "$app" --cathedral --benchmark --capture --sun
+MTL_DEBUG_LAYER=1 "$app" --cathedral --record-stairs
+ffmpeg -framerate 24 -i "$d/frame-%04d.jpg" -frames:v 652 -pix_fmt yuv420p -c:v libx264 -crf 17 -movflags +faststart build/Cathedral-of-Gravity.mp4
+python3 Tests/frames.py build/Cathedral-of-Gravity.mp4
+```
+
+### Construction and limits
+
+- [SacredGeometry](Studio/SacredGeometry.swift) generates mathematical point sets, curves, tiles, a Klein immersion and a perspective projection of a rotating tesseract. Those constructions do not implicitly provide collision. The 13 Archimedean orbits are vertex sets. Only the five Platonic layouts and explicitly authored charts support walking.
+- [Cathedral](Studio/Cathedral.swift) derives local up from inward face normals. The dodecahedron has a 50 m inradius. Each pentagonal district has its corners cut back for storefronts. Its five edge directions survive as exits. The same circular bend and ramp envelope drive both mesh and movement. Near ties in flight, the current face takes precedence, then the first matching index. A pedestrian stays on the occupied surface until crossing a boundary.
+- [Pilgrim](Studio/Pilgrim.swift) transports velocity, facing and a separate basis along each bend. Parity controls the mirrored horizontal axis, input and view. Crossing a scale gate multiplies linear velocity, acceleration, eye height, jump height and body dimensions by the actual scale ratio. Mass and local time stay fixed. Scale saturates at 0.55–1.5. Return gates restore the previous nominal floor scale. Distance excludes portal separation. Circuit rotation and reflection affect the traveller independently of distance.
+- [Heptagon](Studio/Heptagon.swift) uses hyperboloid boosts for movement and parallel transport. Half turns rebase the current chamber. The renderer projects 29 or 85 nearby chambers into an observer-centered Klein disk. Vertical geometry is Euclidean. Repeated cells share artwork and have no persistent per-cell objects.
+- [SacredArt](Studio/SacredArt.swift) uses a mean lunar cycle, UTC day, coordinates and seed to choose palette, fountain jets, mirror destination, escalators, mosaic phase and instrument orientation. This is an artistic clock. No Sigil Engine or precision ephemeris was found in the native source.
+- The shop thresholds switch charts without a live preview. Collision uses floor envelopes, rails, doorway limits and simplified furniture footprints. Stair treads, water and moving decks are kinematic. The water loop dissipates speed at each drain. Glass uses approximate blending. The overview removes near districts and the outer lining for visibility. Some diagnostics apply only to the exterior. The legacy orb and markers remain in the Grand Atrium.
+
 ## v2.3 · The Grand Relativity Atrium
 
 The default scene is the Grand Relativity Atrium. **Travel** opens all 16 regions and both legacy scenes. **World** controls generation, graphics and portal depth. See the [exploration guide, engineering notes and limitations](RelativityAtrium.md).
