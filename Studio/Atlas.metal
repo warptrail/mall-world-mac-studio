@@ -66,6 +66,15 @@ fragment float4 atlasSurface(Surface in [[stage_in]],constant Lens &c [[buffer(1
    }
    rgb=mix(rgb,probe,.11+.39*f);
    if(abs(p.y)<.08 && c.motion.z<6) {
+     float2 plan=p.xz;
+     float2 a1=plan-float2(5.,-5.),a2=plan-float2(5.,6.),a3=plan-float2(-6.,6.);
+     float nearest=min(dot(a1,a1),min(dot(a2,a2),dot(a3,a3)));
+     rgb*=1.-.4*exp(-.54*nearest);
+     float2 bench=abs(float2(abs(p.x)-8.,p.z-3.7));
+     rgb*=1.-.38*exp(-dot(bench*float2(.6,1.6),bench*float2(.6,1.6)));
+     float2 trace=abs(fract(p.xz*5.)-.5);
+     rgb+=.017*float3(sin(88.*trace.x+20.*trace.y))*saturate(1.-dist/8.);
+     rgb+=.08*float3(.2,1.,.8)*exp(-abs(length(plan)-3.7)*6.);
      rgb*=1.-.55*exp(-.24*dot(q.xz,q.xz));
    }
  }
@@ -77,6 +86,10 @@ fragment float4 atlasSurface(Surface in [[stage_in]],constant Lens &c [[buffer(1
  if(c.light.z>0) {
    float3 r=p-(c.motion.z==8 ? float3(-1.95,1.6,-1.6):float3(6,1.6,0));
    rgb+=float3(.96,.43,.13)*2.4/(1.+dot(r,r));
+ }
+ if(tag==0 && c.motion.z==16) {
+    float3 modulated=abs(sin(in.point*3.14159*5.));
+    rgb+=0.034*(modulated.x+modulated.y+modulated.z);
  }
  float fog=1.-exp(-.000112*dist*dist);
  rgb=mix(rgb,float3(.51,.38,.58),fog);

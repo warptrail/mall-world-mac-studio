@@ -11,15 +11,16 @@ struct Project: Codable {
 }
 
 final class Studio: ObservableObject {
-  @Published var grand = !CommandLine.arguments.contains("--stairs") && !CommandLine.arguments.contains("--iris")
-  var dream=AtriumSession()
-  var editor=Walker()
-  @Published var mode=0
-  @Published var explode:Float=0
+  @Published var grand =
+    !CommandLine.arguments.contains("--stairs") && !CommandLine.arguments.contains("--iris")
+  var dream = AtriumSession()
+  var editor = Walker()
+  @Published var mode = 0
+  @Published var explode: Float = 0
   @Published var isolate = -1
-  @Published var unfolded=""
-  @Published var adaptive=true
-  var orbit=SIMD2<Float>(0.67,0.38)
+  @Published var unfolded = ""
+  @Published var adaptive = true
+  var orbit = SIMD2<Float>(0.67, 0.38)
   var stairs = Staircase()
   @Published var spatial = CommandLine.arguments.contains("--stairs")
   @Published var flags: Set<Int> = CommandLine.arguments.contains("--diagnostics") ? [1, 3, 6] : []
@@ -103,13 +104,14 @@ final class Studio: ObservableObject {
   func save() {
     walking = false
     let panel = NSSavePanel()
-    panel.nameFieldStringValue = grand ? "Relativity Atrium.json" : spatial ? "The Infinite Staircase.json" : "Iris Court.json"
+    panel.nameFieldStringValue =
+      grand ? "Relativity Atrium.json" : spatial ? "The Infinite Staircase.json" : "Iris Court.json"
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       let encoder = JSONEncoder()
       encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
       if grand {
-        try encoder.encode(dream).write(to:url,options:.atomic)
+        try encoder.encode(dream).write(to: url, options: .atomic)
         return
       }
       if spatial {
@@ -128,11 +130,17 @@ final class Studio: ObservableObject {
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       let data = try Data(contentsOf: url)
-      if let restored=try? AtriumSession.restore(data) {
-        dream=restored; grand=true; spatial=false; play=true; viewMode(0);return
+      if let restored = try? AtriumSession.restore(data) {
+        dream = restored
+        grand = true
+        spatial = false
+        play = true
+        viewMode(0)
+        return
       }
       if let experiment = try? Staircase.restored(data) {
-        grand=false; stairs = experiment
+        grand = false
+        stairs = experiment
         play = true
         spatial = true
         notice = ""
@@ -152,7 +160,8 @@ final class Studio: ObservableObject {
           routes.indices.contains(session.lighting.route)
         else { throw CocoaError(.fileReadCorruptFile) }
         spatial = false
-        grand=false; player = a
+        grand = false
+        player = a
         project = session.lighting
         play = true
         return
@@ -165,7 +174,8 @@ final class Studio: ObservableObject {
       else { throw CocoaError(.fileReadCorruptFile) }
       spatial = false
       play = false
-      grand=false; project = p
+      grand = false
+      project = p
     } catch { NSApp.presentError(error) }
   }
 }
@@ -205,7 +215,7 @@ struct Workspace: View {
   var body: some View {
     VStack(spacing: 0) {
       if s.play {
-        if s.grand {AtlasBar(s:s)} else {PlayBar(s: s)}
+        if s.grand { AtlasBar(s: s) } else { PlayBar(s: s) }
       } else {
         HStack(spacing: 14) {
           Button("Play") {
@@ -238,7 +248,9 @@ struct Workspace: View {
       HStack(spacing: 0) {
         ZStack(alignment: .bottomLeading) {
           MetalViewport(studio: s)
-          if s.grand {AtlasHUD(s:s).allowsHitTesting(false)} else if s.spatial {
+          if s.grand {
+            AtlasHUD(s: s).allowsHitTesting(false)
+          } else if s.spatial {
             StairHUD(s: s).allowsHitTesting(false)
           }
           if s.play {
@@ -246,7 +258,10 @@ struct Workspace: View {
               VStack(alignment: .leading, spacing: 5) {
                 Text("Click to explore").font(.title3.bold())
                 Text(
-                  s.notice.isEmpty ? (s.grand ? GravityAtlas.names[s.dream.person.region] : s.spatial ? Staircase.names[min(3,s.landing)] : s.region) : s.notice
+                  s.notice.isEmpty
+                    ? (s.grand
+                      ? GravityAtlas.names[s.dream.person.region]
+                      : s.spatial ? Staircase.names[min(3, s.landing)] : s.region) : s.notice
                 ).foregroundStyle(brass)
               }.padding(16).background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 12))
                 .padding(20).allowsHitTesting(false)
@@ -309,11 +324,15 @@ struct Workspace: View {
       Divider()
       HStack {
         Text(
-          s.grand ? (s.mode==2 ? "Mouse orbit   ·   Esc for exploded view and isolation" : "WASD   ·   Shift sprint   ·   Space jump   ·   Q orb   ·   E interact   ·   P mark   ·   F1 info") : s.play
-            ? s.spatial
-              ? "WASD move  ·  Shift sprint  ·  E fox  ·  F1–7 diagnostics  ·  F8 fly  ·  F9 reset"
-              : "WASD move   ·   Shift sprint   ·   Space jump   ·   Ctrl crouch   ·   E motor   ·   F fly   ·   R recover   ·   B effects"
-            : "Drag to look    ·    Space to walk or pause    ·    R to reset")
+          s.grand
+            ? (s.mode == 2
+              ? "Mouse orbit   ·   Esc for exploded view and isolation"
+              : "WASD   ·   Shift sprint   ·   Space jump   ·   Q orb   ·   E interact   ·   P mark   ·   F1 info")
+            : s.play
+              ? s.spatial
+                ? "WASD move  ·  Shift sprint  ·  E fox  ·  F1–7 diagnostics  ·  F8 fly  ·  F9 reset"
+                : "WASD move   ·   Shift sprint   ·   Space jump   ·   Ctrl crouch   ·   E motor   ·   F fly   ·   R recover   ·   B effects"
+              : "Drag to look    ·    Space to walk or pause    ·    R to reset")
         Spacer()
         Text(s.stats).monospacedDigit()
       }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 18).frame(height: 34)
@@ -341,7 +360,12 @@ struct PlayBar: View {
         if s.captured {
           Text("Esc   Release cursor").foregroundStyle(.secondary)
         } else {
-          Button("Grand Atrium"){ s.spatial=false;s.grand=true;s.notice="";s.debug=false }
+          Button("Grand Atrium") {
+            s.spatial = false
+            s.grand = true
+            s.notice = ""
+            s.debug = false
+          }
           Button(s.compact ? "Retina" : "1080p cap") { s.compact.toggle() }
           Button(s.spatial ? "Atrium" : "Infinite Staircase") {
             s.spatial.toggle()

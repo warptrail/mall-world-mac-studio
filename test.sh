@@ -8,4 +8,4 @@ swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h St
 build/physics
 swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h Studio/{Walker,Topology,Staircase}.swift Tests/TopologyChecks.swift build/world.o -lc++ -o build/topology
 build/topology
-swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h Studio/{Walker,Topology,Staircase,GravityAtlas,Dreamwalker}.swift Tests/AtlasChecks.swift build/world.o -lc++ -o build/atlas && build/atlas
+swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h Studio/{Walker,Topology,Staircase,GravityAtlas,Dreamwalker,ArcadeMesh}.swift Tests/AtlasChecks.swift build/world.o -lc++ -o build/atlas && build/atlas

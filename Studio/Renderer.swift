@@ -53,8 +53,8 @@ struct MetalViewport: NSViewRepresentable {
 final class Canvas: MTKView, MTKViewDelegate {
   let studio: Studio
   let queue: MTLCommandQueue
-  let atlasPass:AtlasPass
-  var renderScale:CGFloat=1
+  let atlasPass: AtlasPass
+  var renderScale: CGFloat = 1
   let gallery: SpatialPass
   let pipeline: MTLRenderPipelineState
   let depth: MTLDepthStencilState
@@ -69,7 +69,7 @@ final class Canvas: MTKView, MTKViewDelegate {
     queue = gpu.makeCommandQueue()!
     let desc = MTLRenderPipelineDescriptor()
     let lib = gpu.makeDefaultLibrary()!
-    atlasPass=AtlasPass(gpu,lib)
+    atlasPass = AtlasPass(gpu, lib)
     gallery = SpatialPass(gpu, lib)
     desc.vertexFunction = lib.makeFunction(name: "project")
     desc.fragmentFunction = lib.makeFunction(name: "surface")
@@ -91,7 +91,22 @@ final class Canvas: MTKView, MTKViewDelegate {
     framebufferOnly = !capture && !record
     preferredFramesPerSecond = 60
     delegate = self
-    if studio.grand {atlasPass.prepare(studio.dream.atlas)}
+    if studio.grand {
+      if CommandLine.arguments.contains("--echo") {
+        studio.jumpTo(3)
+        let f = studio.dream.atlas.frames[3]
+        studio.dream.person.walker.pose.floor = f.point(V(7, 0, -4.8))
+        studio.dream.person.walker.pose.pitch = 0
+        studio.dream.atlas.graph.regions[3].lit = true
+      }
+      if let arg = CommandLine.arguments.first(where: { $0.hasPrefix("--district=") }),
+        let i = Int(arg.dropFirst(11))
+      {
+        studio.jumpTo(i)
+      }
+      if CommandLine.arguments.contains("--observer") { studio.viewMode(2) }
+      atlasPass.prepare(studio.dream.atlas)
+    }
     DispatchQueue.global(qos: .userInitiated).async {
       let bays = SpatialPass.generate(gpu)
       var world = generate(2107)
@@ -170,20 +185,24 @@ final class Canvas: MTKView, MTKViewDelegate {
     keys.insert(e.keyCode)
     if studio.grand {
       switch e.keyCode {
-      case 53:releaseCursor()
-      case 49:jump=true
-      case 122,50:studio.debug.toggle()
-      case 120:studio.diagnostic(2)
-      case 99:studio.diagnostic(3)
-      case 97:studio.diagnostic(6)
-      case 3:studio.viewMode(studio.mode==1 ? 0:1)
-      case 31:studio.viewMode(studio.mode==2 ? 0:2)
-      case 15:studio.dream.person.walker.recover()
-      case 12:studio.dream.drop();studio.notice="Orb released"
-      case 35:studio.dream.mark();studio.notice="Marker placed"
-      case 14:studio.notice=studio.dream.interact()
-      case 46:studio.dream.person.walker.sound.toggle()
-      default:break
+      case 53: releaseCursor()
+      case 49: jump = true
+      case 122, 50: studio.debug.toggle()
+      case 120: studio.diagnostic(2)
+      case 99: studio.diagnostic(3)
+      case 97: studio.diagnostic(6)
+      case 3: studio.viewMode(studio.mode == 1 ? 0 : 1)
+      case 31: studio.viewMode(studio.mode == 2 ? 0 : 2)
+      case 15: studio.dream.person.walker.recover()
+      case 12:
+        studio.dream.drop()
+        studio.notice = "Orb released"
+      case 35:
+        studio.dream.mark()
+        studio.notice = "Marker placed"
+      case 14: studio.notice = studio.dream.interact()
+      case 46: studio.dream.person.walker.sound.toggle()
+      default: break
       }
       return
     }
@@ -234,9 +253,13 @@ final class Canvas: MTKView, MTKViewDelegate {
   let tour = CommandLine.arguments.contains("--tour")
   var benchmarkSamples = 0
   var frameID = 0
-  var active: Walker { studio.grand ? (studio.mode==1 ? studio.editor:studio.dream.person.walker) : studio.spatial ? studio.stairs.player.walker : studio.player }
+  var active: Walker {
+    studio.grand
+      ? (studio.mode == 1 ? studio.editor : studio.dream.person.walker)
+      : studio.spatial ? studio.stairs.player.walker : studio.player
+  }
   func simulate(_ elapsed: Float) -> Walker {
-    if studio.grand {return atlasSimulation(elapsed)}
+    if studio.grand { return atlasSimulation(elapsed) }
     if studio.spatial && (record || tour) && driver.tick < CircuitDriver.period * 4 {
       if driver.tick == 0 { _ = studio.stairs.interact() }
       for _ in 0..<(record ? 5 : 2) { driver.advance(&studio.stairs) }
@@ -290,9 +313,13 @@ final class Canvas: MTKView, MTKViewDelegate {
     if let window, bounds.width > 0, bounds.height > 0 {
       var scale = window.backingScaleFactor
       if studio.grand {
-        let cap:CGFloat=[810,1080,1440,2160][studio.dream.settingsIndex]
-        scale=min(scale,cap/bounds.height,cap*16/9/bounds.width)*(studio.adaptive ? renderScale:1)
-      } else if studio.compact { scale = min(scale, 1920 / bounds.width, 1080 / bounds.height) }
+        let cap: CGFloat = [810, 1080, 1440, 2160][studio.dream.settingsIndex]
+        scale =
+          min(scale, cap / bounds.height, cap * 16 / 9 / bounds.width)
+          * (studio.adaptive ? renderScale : 1)
+      } else if studio.compact {
+        scale = min(scale, 1920 / bounds.width, 1080 / bounds.height)
+      }
       let desired =
         benchmark
         ? CGSize(width: 1920, height: 1080)
@@ -303,7 +330,7 @@ final class Canvas: MTKView, MTKViewDelegate {
     }
     if studio.grand {
       atlasPass.prepare(studio.dream.atlas)
-      if atlasPass.built != studio.dream.atlas.settings {return}
+      if atlasPass.built != studio.dream.atlas.settings { return }
     }
     guard let mesh, let edge = studio.edge, drawableSize.height > 0,
       slots.wait(timeout: .now()) == .success
@@ -319,8 +346,11 @@ final class Canvas: MTKView, MTKViewDelegate {
     let dt = min(Float(now - last), 0.1)
     if !studio.play { studio.advance(dt) }
     let player = studio.play ? simulate(dt) : nil
-    atlasPass.simMS=(CACurrentMediaTime()-now)*1000
-    if studio.play && locked { ambience.update(active, active: active.sound) }
+    atlasPass.simMS = (CACurrentMediaTime() - now) * 1000
+    if studio.play && locked {
+      ambience.update(
+        active, active: active.sound, dream: studio.grand ? studio.dream : nil, dt: dt)
+    }
     if studio.player.motor {
       tread = (tread + dt * 1.15 * 14 / 7.4).truncatingRemainder(dividingBy: 1)
     }
@@ -331,12 +361,12 @@ final class Canvas: MTKView, MTKViewDelegate {
     encoder.setRenderPipelineState(pipeline)
     encoder.setDepthStencilState(depth)
     if studio.grand {
-      atlasPass.encode(encoder,studio,camera,drawableSize,gallery.sky)
-      atlasPass.cpuMS=(CACurrentMediaTime()-now)*1000
-      atlasHUD(now,camera)
+      atlasPass.encode(encoder, studio, camera, drawableSize, gallery.sky)
+      atlasPass.cpuMS = (CACurrentMediaTime() - now) * 1000
+      atlasHUD(now, camera)
       cmd.addCompletedHandler { [weak self] buffer in
-        let ms=(buffer.gpuEndTime-buffer.gpuStartTime)*1000
-        DispatchQueue.main.async { self?.atlasPass.gpuMS=ms }
+        let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+        DispatchQueue.main.async { self?.atlasPass.gpuMS = ms }
       }
     } else if studio.spatial {
       gallery.encode(encoder, studio, camera, drawableSize)
@@ -357,16 +387,33 @@ final class Canvas: MTKView, MTKViewDelegate {
         format: "%@   ·   %d × %d   ·   %.1f fps   ·   %.2f ms", device!.name,
         Int(drawableSize.width), Int(drawableSize.height), fps, 1000 / fps)
       if studio.grand && studio.adaptive && !record && !benchmark {
-        if fps<52 {renderScale=max(0.65,renderScale-0.08)} else if fps>58 && atlasPass.gpuMS<12 {renderScale=min(1,renderScale+0.04)}
+        if fps < 52 {
+          renderScale = max(0.65, renderScale - 0.08)
+        } else if fps > 58 && atlasPass.gpuMS < 12 {
+          renderScale = min(1, renderScale + 0.04)
+        }
       }
       if benchmark {
-        if studio.grand {print("atlas",atlasPass.draws,"draws",atlasPass.triangles,"triangles cpu",atlasPass.cpuMS,"sim",atlasPass.simMS,"gpu",atlasPass.gpuMS,"ms")}
+        if studio.grand {
+          print(
+            "atlas", atlasPass.draws, "draws", atlasPass.triangles, "triangles cpu",
+            atlasPass.cpuMS, "sim", atlasPass.simMS, "gpu", atlasPass.gpuMS, "ms")
+        }
         benchmarkSamples += 1
         print(
-          studio.stats, "draws", gallery.draws, "depth", gallery.deepest, "bytes",
+          studio.stats, "draws", studio.grand ? atlasPass.draws : gallery.draws, "depth",
+          studio.grand ? studio.dream.depth : gallery.deepest, "bytes",
           device!.currentAllocatedSize, "apple7", device!.supportsFamily(.apple7), "ray tracing",
           device!.supportsRaytracing)
-        if tour && studio.spatial {
+        if tour && studio.grand {
+          let w = studio.dream.person.walker
+          print(
+            "district", w.pose.court, "bend", w.pose.link, "up", w.pose.up, "gain",
+            studio.dream.person.gain)
+          if driver.tick == CircuitDriver.period * 4 {
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+          }
+        } else if tour && studio.spatial {
           let s = studio.stairs
           print(
             "region", s.player.region, "crossings", s.player.walker.crossings, "circuits",
@@ -404,7 +451,10 @@ final class Canvas: MTKView, MTKViewDelegate {
       capture = false
       let movie = record
       let finished = driver.tick == CircuitDriver.period * 4
-      let name = movie ? String(format: "frame-%04d", frameID) : studio.grand ? "Palm" : studio.spatial ? "Stairs" : "Iris"
+      let name =
+        movie
+        ? String(format: "frame-%04d", frameID)
+        : studio.grand ? "Palm" : studio.spatial ? "Stairs" : "Iris"
       frameID += 1
       let texture = drawable.texture
       let w = texture.width
