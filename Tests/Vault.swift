@@ -68,6 +68,43 @@ import simd
       precondition((visitor.w.pose.up.y < 0.1) == (policy == .gravity))
       if policy == .quarter { precondition(abs(visitor.w.pose.facing.x) > 0.99) }
     }
+    var tour = Pilgrim(c)
+    for i in 0..<(CircuitDriver.period * 4) { tour.tourTick(i, c) }
+    precondition(tour.id == 3 && tour.w.visited == [0, 1, 3] && tour.travel > 118)
+    precondition(c.droplet(0) == c.droplet(12))
+    for (index, door) in c.faces[0].doors.prefix(3).enumerated() {
+      var visitor = Pilgrim(c)
+      visitor.w.pose = Pose(floor: door.offset - door.z, up: door.y, facing: door.z)
+      for _ in 0..<80 { visitor.step(Controls(forward: 1), c) }
+      precondition(visitor.w.crossings == 1)
+      if index == 1 { precondition(visitor.transport.parity == -1 && visitor.id != 0) }
+      if index == 2 { precondition(visitor.id == c.disk) }
+      var wall = Pilgrim(c)
+      wall.w.pose = Pose(floor: door.offset - door.z + door.x * 1.7, up: door.y, facing: door.z)
+      for _ in 0..<90 { wall.step(Controls(forward: 1, sprint: true), c) }
+      precondition(wall.w.crossings == 0 && door.inverse.point(wall.w.pose.floor).z < -0.32)
+    }
+    var upside = Pilgrim(c)
+    upside.w.pose = Pose(floor: V(10, 1.5, 0), facing: east, court: c.store)
+    for _ in 0..<120 { upside.step(Controls(forward: 1), c) }
+    precondition(upside.w.crossings == 1 && upside.w.pose.up == -zenith)
+    let recovered = try Pilgrim.restore(JSONEncoder().encode(upside))
+    precondition(recovered.w.pose.floor == upside.w.pose.floor)
+    var rail = Pilgrim(c)
+    rail.w.pose = Pose(floor: V(0, 1.5, 0), facing: east, court: c.store)
+    for _ in 0..<300 { rail.step(Controls(forward: 1), c) }
+    precondition(rail.w.pose.floor.x < 2 && rail.w.pose.floor.x > 1.7)
+    var transport = Transport()
+    var w = Walker()
+    w.velocity = east * 4
+    for _ in 0..<10000 {
+      transport.apply(Rigid(), factor: 0.75, reflect: false, to: &w)
+      transport.apply(Rigid(), factor: 4 / 3, reflect: false, to: &w)
+    }
+    precondition(length(w.velocity) == 4 && transport.scale == 1)
+    print(
+      "Two-ride demo, three doors and jambs, shop rail, inversion save and 10,000 scale round trips passed"
+    )
     var disk = Pilgrim(c)
     disk.w.pose = Pose(floor: .zero, court: c.disk)
     for _ in 0..<24000 { disk.step(Controls(forward: 1, sprint: true), c) }

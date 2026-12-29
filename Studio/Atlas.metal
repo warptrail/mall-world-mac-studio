@@ -14,6 +14,14 @@ vertex Surface atlasVertex(uint i [[vertex_id]],device const AtlasVertex *mesh [
    v.point += v.normal*fract(c.light.x*1.8/max(.01,length(v.normal)));
    v.color.a=1;
  }
+ if(c.motion.w==25) {
+   // Lorentz boost by the negative observer position in Klein coordinates.
+   float2 k=c.eye.xz/18., p=v.point.xz/18.;
+   float gamma=rsqrt(max(.001,1.-dot(k,k)));
+   float2 u=gamma*k;
+   float2 q=p+u*(dot(u,p)/(1.+gamma)-1.);
+   v.point.xz=c.eye.xz+18.*q/max(.001,gamma-dot(u,p));
+ }
  float3 d=v.point-c.eye.xyz;
  float z=dot(d,c.forward.xyz);
  return {float4(dot(d,c.right.xyz)*c.right.w,dot(d,c.up.xyz)*c.up.w,(z-.035)*1.0001591,z),v.point,v.normal,v.color};
@@ -91,8 +99,33 @@ fragment float4 atlasSurface(Surface in [[stage_in]],constant Lens &c [[buffer(1
     float3 modulated=abs(sin(in.point*3.14159*5.));
     rgb+=0.034*(modulated.x+modulated.y+modulated.z);
  }
- float fog=1.-exp(-.000112*dist*dist);
+ if(c.motion.w==24 && c.motion.z>=32) {
+   float r=length(p.xz);
+   float wall=abs(r-15.);
+   if(p.y<.08 && tag==2) {
+     rgb*=1.-.54*exp(-.89*wall);
+     rgb+=float3(.5,.28,.09)*exp(-.5*abs(r-12.5));
+   }
+   if(tag==7) rgb+=float3(.23,.13,.03)*pow(saturate(sin(p.y*4.+.5)),8.);
+   if(tag==0 || tag==7) {
+     rgb*=.68+.33*smoothstep(0.,1.8,p.y);
+     rgb+=float3(.29,.16,.06)*exp(-1.46*abs(p.y-4.23));
+   }
+ }
+ float fog=1.-exp(-(c.motion.w==24 ? .000071:.000112)*dist*dist);
  rgb=mix(rgb,float3(.51,.38,.58),fog);
+ if(c.motion.w>=24) {
+   float3 gold=float3(1.,.72,.4);
+   float halo=exp(-.011*dot(in.point,in.point));
+   rgb+=gold*(.26*halo+.065*max(0.,n.y));
+   if(tag==1) rgb=mix(col*1.45,rgb,.44);
+   if(tag==2 && abs(p.y)<.06) {
+     float edge=length(p.xz);
+     rgb*=.83+.17*smoothstep(0.,6.,abs(edge-14.));
+     rgb+=gold*.18*exp(-abs(edge-3.75)*1.4);
+   }
+ }
+ if(tag==9) return float4(mix(col,sky,.36)+.22*f,.29+.51*f);
  if(tag==8) rgb=col;
  return float4(rgb,1);
 }

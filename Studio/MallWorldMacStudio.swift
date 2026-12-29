@@ -13,6 +13,10 @@ struct Project: Codable {
 final class Studio: ObservableObject {
   @Published var grand =
     !CommandLine.arguments.contains("--stairs") && !CommandLine.arguments.contains("--iris")
+  @Published var sacred = CommandLine.arguments.contains("--cathedral")
+  @Published var layers: Set<Layer> = [.architecture]
+  var cathedral = Cathedral()
+  var pilgrim = Pilgrim(Cathedral())
   var dream = AtriumSession()
   var editor = Walker()
   @Published var mode = 0
@@ -105,11 +109,18 @@ final class Studio: ObservableObject {
     walking = false
     let panel = NSSavePanel()
     panel.nameFieldStringValue =
-      grand ? "Relativity Atrium.json" : spatial ? "The Infinite Staircase.json" : "Iris Court.json"
+      sacred
+      ? "Cathedral of Gravity.json"
+      : grand
+        ? "Relativity Atrium.json" : spatial ? "The Infinite Staircase.json" : "Iris Court.json"
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       let encoder = JSONEncoder()
       encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+      if sacred {
+        try encoder.encode(pilgrim).write(to: url, options: .atomic)
+        return
+      }
       if grand {
         dream.adaptive = adaptive
         try encoder.encode(dream).write(to: url, options: .atomic)
@@ -131,7 +142,18 @@ final class Studio: ObservableObject {
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       let data = try Data(contentsOf: url)
+      if let walk = try? Pilgrim.restore(data) {
+        cathedral = Cathedral(walk.settings)
+        pilgrim = walk
+        grand = true
+        spatial = false
+        sacred = true
+        play = true
+        viewMode(0)
+        return
+      }
       if let restored = try? AtriumSession.restore(data) {
+        sacred = false
         dream = restored
         adaptive = restored.adaptive
         grand = true
@@ -141,6 +163,7 @@ final class Studio: ObservableObject {
         return
       }
       if let experiment = try? Staircase.restored(data) {
+        sacred = false
         grand = false
         stairs = experiment
         play = true
@@ -162,6 +185,7 @@ final class Studio: ObservableObject {
           routes.indices.contains(session.lighting.route)
         else { throw CocoaError(.fileReadCorruptFile) }
         spatial = false
+        sacred = false
         grand = false
         player = a
         project = session.lighting
@@ -176,6 +200,7 @@ final class Studio: ObservableObject {
       else { throw CocoaError(.fileReadCorruptFile) }
       spatial = false
       play = false
+      sacred = false
       grand = false
       project = p
     } catch { NSApp.presentError(error) }
@@ -196,8 +221,10 @@ final class Studio: ObservableObject {
         CommandMenu("Topology") {
           if studio.grand {
             Button("Diagnostics") { studio.debug.toggle() }
-            Button("Region graph") { studio.diagnostic(3) }
-            Button("Portal paths") { studio.diagnostic(6) }
+            if !studio.sacred {
+              Button("Region graph") { studio.diagnostic(3) }
+              Button("Portal paths") { studio.diagnostic(6) }
+            }
             Button("Architect") { studio.viewMode(1) }
             Button("Observer") { studio.viewMode(2) }
             Button("Dreamwalker") { studio.viewMode(0) }
@@ -226,7 +253,7 @@ struct Workspace: View {
   var body: some View {
     VStack(spacing: 0) {
       if s.play {
-        if s.grand { AtlasBar(s: s) } else { PlayBar(s: s) }
+        if s.sacred { VaultBar(s: s) } else if s.grand { AtlasBar(s: s) } else { PlayBar(s: s) }
       } else {
         HStack(spacing: 14) {
           Button("Play") {
@@ -259,7 +286,15 @@ struct Workspace: View {
       HStack(spacing: 0) {
         ZStack(alignment: .bottomLeading) {
           MetalViewport(studio: s)
-          if s.grand {
+          if s.sacred {
+            if s.debug || !s.notice.isEmpty && s.captured {
+              Text(s.debug ? s.details : s.notice).font(.system(.caption, design: .monospaced))
+                .padding(12)
+                .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 10)).padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .allowsHitTesting(false)
+            }
+          } else if s.grand {
             AtlasHUD(s: s).allowsHitTesting(false)
           } else if s.spatial {
             StairHUD(s: s).allowsHitTesting(false)
@@ -271,7 +306,9 @@ struct Workspace: View {
                 Text(
                   s.notice.isEmpty
                     ? (s.grand
-                      ? GravityAtlas.names[s.dream.person.region]
+                      ? (s.sacred
+                        ? s.cathedral.name(s.pilgrim.id)
+                        : GravityAtlas.names[s.dream.person.region])
                       : s.spatial ? Staircase.names[min(3, s.landing)] : s.region) : s.notice
                 ).foregroundStyle(brass)
               }.padding(16).background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 12))
@@ -335,15 +372,17 @@ struct Workspace: View {
       Divider()
       HStack {
         Text(
-          s.grand
-            ? (s.mode == 2
-              ? "Mouse orbit   ·   Esc for exploded view and isolation"
-              : "WASD   ·   Shift sprint   ·   Space jump   ·   Q orb   ·   E interact   ·   P mark   ·   F1 info")
-            : s.play
-              ? s.spatial
-                ? "WASD move  ·  Shift sprint  ·  E fox  ·  F1–7 diagnostics  ·  F8 fly  ·  F9 reset"
-                : "WASD move   ·   Shift sprint   ·   Space jump   ·   Ctrl crouch   ·   E motor   ·   F fly   ·   R recover   ·   B effects"
-              : "Drag to look    ·    Space to walk or pause    ·    R to reset")
+          s.sacred
+            ? "WASD move   ·   Shift sprint   ·   E motor / leave Seven   ·   F fly   ·   O orbit   ·   F1 info"
+            : s.grand
+              ? (s.mode == 2
+                ? "Mouse orbit   ·   Esc for exploded view and isolation"
+                : "WASD   ·   Shift sprint   ·   Space jump   ·   Q orb   ·   E interact   ·   P mark   ·   F1 info")
+              : s.play
+                ? s.spatial
+                  ? "WASD move  ·  Shift sprint  ·  E fox  ·  F1–7 diagnostics  ·  F8 fly  ·  F9 reset"
+                  : "WASD move   ·   Shift sprint   ·   Space jump   ·   Ctrl crouch   ·   E motor   ·   F fly   ·   R recover   ·   B effects"
+                : "Drag to look    ·    Space to walk or pause    ·    R to reset")
         Spacer()
         Text(s.stats).monospacedDigit()
       }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 18).frame(height: 34)

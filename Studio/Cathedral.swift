@@ -161,3 +161,15 @@ struct Cathedral {
       }
   }
 }
+
+extension Cathedral {
+  // The drain of one basin feeds the next court's nozzle. Impacts
+  // dissipate all velocity. Wrap time after one complete circuit.
+  func droplet(_ time: Float) -> V? {
+    let phase = time.truncatingRemainder(dividingBy: Float(faces.count))
+    let i = Int(phase)
+    guard i >= 0, let basin = faces[i].props.first(where: { $0.y > 2 }) else { return nil }
+    let t = phase - Float(i)
+    return faces[i].frame.point(V(basin.x, 7 - 6.5 * t * t, basin.z + 0.86))
+  }
+}

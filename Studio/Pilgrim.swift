@@ -95,7 +95,7 @@ struct Pilgrim: Codable {
       travel += Double(distance(before, w.pose.floor))
     }
     w.visited.insert(id)
-    if w.grounded || hops != w.crossings { w.safe = w.pose }
+    if w.grounded || hops != w.crossings || id == c.disk { w.safe = w.pose }
   }
   private mutating func attach(_ a: Rigid, _ b: Rigid) {
     transport.apply(b * a.inverse, factor: 1, reflect: false, to: &w)
@@ -196,16 +196,41 @@ struct Pilgrim: Codable {
     w.pose.floor = to.point(landing)
     w.pose.court = target
     w.pose.link = -1
-    w.crossings += 1
+    w.crossings &+= 1
     w.safe = w.pose
   }
+  static let inversion = Rigid(zenith * 12, x: south, y: -zenith, z: east)
   static func level(_ z: Float) -> Float { min(3, max(0, (6 - z) * 0.25)) }
   private mutating func shopStep(_ c: Cathedral) {
     var p = room.inverse.point(w.pose.floor + Walker.dt * w.velocity)
     let r = transport.radius
-    if abs(p.x) > 12 - r {
+    // A second sales floor runs crosswise, with gravity pointing up.
+    if abs(p.z) + r <= 1.85 && p.x > 0 && w.height + w.eye + 0.18 < 4.3 {
+      if p.x > 12 {
+        let side = Rigid.door(V(12, 1.5, 0), east)
+        let old = room
+        room = room * Self.inversion
+        enter(old * side, room * side, side.inverse.point(p), id)
+        var landing = room.inverse.point(w.pose.floor)
+        landing.y = Self.level(landing.z)
+        w.pose.floor = room.point(landing)
+        return
+      }
+    } else if abs(p.x) > 12 - r {
       p.x = copysign(12 - r, p.x)
       stop(room.x * copysign(1, p.x))
+    }
+    // The ornamental rail on each side is solid along the middle flight.
+    if abs(p.z) < 6 + r && abs(abs(p.x) - 2.24) < r + 0.055 && w.height < 1 {
+      let sign = copysign(Float(1), p.x)
+      let x = abs(p.x) - 2.24
+      if abs(x) - 0.055 > abs(p.z) - 6 {
+        p.x = sign * (2.24 + copysign(r + 0.055, x))
+        stop(room.x * -copysign(sign, x) * sign)
+      } else {
+        p.z = copysign(6 + r, p.z)
+        stop(room.z * -copysign(1, p.z))
+      }
     }
     let forward = p.z < 0
     let exit = room * Rigid.door(forward ? V(0, 3, -14) : V(0, 0, 14), forward ? -south : south)
@@ -217,12 +242,15 @@ struct Pilgrim: Codable {
           if id == c.store {
             enter(exit, c.faces[home].doors[0], q, home, factor: 1 / transport.scale)
           } else {
-            enter(exit, room * .door(V(0, 3, -14), -south), q, id - 1, factor: 1 / factor)
+            let previous = max(0.55, pow(factor, Float(id - c.store - 1)))
+            enter(
+              exit, room * .door(V(0, 3, -14), -south), q, id - 1,
+              factor: previous / transport.scale)
           }
         } else if id < c.disk - 1 {
           enter(exit, room * .door(V(0, 0, 14), south), q, id + 1, factor: factor)
         } else {
-          transport.laps += 1
+          transport.laps &+= 1
           let policy = settings.circuit
           let angle: Float
           switch policy {
@@ -259,7 +287,7 @@ struct Pilgrim: Codable {
     var m = Heptagon.boost(diskPoint) * Heptagon.boost(V(dir * sinh(t), cosh(t)))
     for i in 0..<7 where dot(m[2].xy, Heptagon.direction(i)) > tanh(Heptagon.apothem) * m[2].z {
       m = Heptagon.across(i) * m
-      tiles += 1
+      tiles &+= 1
       break
     }
     diskPoint = V(m[2].xy, sqrt(1 + length_squared(m[2].xy)))
@@ -274,10 +302,10 @@ extension Pilgrim {
   static func restore(_ data: Data) throws -> Self {
     let p = try JSONDecoder().decode(Self.self, from: data)
     let invalid = CocoaError(.fileReadCorruptFile)
-    guard p.version == 24, p.settings.valid else { throw invalid }
+    guard p.version == 24, p.settings.valid, (0...1e12).contains(p.travel) else { throw invalid }
     let c = Cathedral(p.settings)
     let t = p.transport
-    guard c.valid, c.faces.indices.contains(p.home), p.room.valid, length(p.room.offset) < 0.001,
+    guard c.valid, c.faces.indices.contains(p.home), p.room.valid, length(p.room.offset) < 12.01,
       t.basis.valid, abs(t.parity) == 1, (0.55...1.5).contains(t.scale),
       (0..<Int.max).contains(t.laps), (0..<Int.max).contains(p.tiles),
       length(p.diskPoint.xy) < 1, abs(Heptagon.product(p.diskPoint, p.diskPoint) + 1) < 0.001,
@@ -301,5 +329,17 @@ extension Pilgrim {
       }
     }
     return p
+  }
+}
+
+extension Pilgrim {
+  // Two rides using the same unassisted controls as a visitor. Steer
+  // toward the next spoke while crossing the centre of Bell Court.
+  mutating func tourTick(_ tick: Int, _ c: Cathedral) {
+    if (1772..<1892).contains(tick) {
+      let t = (Float(tick - 1772) + 0.5) / 120
+      rotate(-Float.pi / 5 * (6 * t * (1 - t)) / 120, 0)
+    }
+    step(Controls(forward: 1, sprint: (2290..<2940).contains(tick)), c)
   }
 }

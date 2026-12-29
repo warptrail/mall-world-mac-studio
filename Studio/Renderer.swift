@@ -53,6 +53,7 @@ final class Canvas: MTKView, MTKViewDelegate {
   let studio: Studio
   let queue: MTLCommandQueue
   let atlasPass: AtlasPass
+  let vault = VaultPass()
   var renderScale: CGFloat = 1
   let gallery: SpatialPass
   let pipeline: MTLRenderPipelineState
@@ -90,7 +91,9 @@ final class Canvas: MTKView, MTKViewDelegate {
     framebufferOnly = !capture && !record
     preferredFramesPerSecond = 60
     delegate = self
-    if studio.grand {
+    if studio.sacred {
+      studio.configureVault()
+    } else if studio.grand {
       if CommandLine.arguments.contains("--echo") {
         studio.jumpTo(3)
         let f = studio.dream.atlas.frames[3]
@@ -182,6 +185,26 @@ final class Canvas: MTKView, MTKViewDelegate {
     }
     guard !e.isARepeat else { return }
     keys.insert(e.keyCode)
+    if studio.sacred {
+      switch e.keyCode {
+      case 53: releaseCursor()
+      case 49: jump = true
+      case 122, 50: studio.debug.toggle()
+      case 3: studio.viewMode(studio.mode == 1 ? 0 : 1)
+      case 31: studio.viewMode(studio.mode == 2 ? 0 : 2)
+      case 15: studio.pilgrim.w.recover()
+      case 14:
+        if studio.pilgrim.id == studio.cathedral.disk {
+          studio.go(studio.pilgrim.home)
+        } else {
+          studio.pilgrim.motor.toggle()
+          studio.notice = studio.pilgrim.motor ? "Escalators running" : "Escalators stopped"
+        }
+      case 46: studio.pilgrim.w.sound.toggle()
+      default: break
+      }
+      return
+    }
     if studio.grand {
       switch e.keyCode {
       case 53: releaseCursor()
@@ -254,10 +277,12 @@ final class Canvas: MTKView, MTKViewDelegate {
   var frameID = 0
   var active: Walker {
     studio.grand
-      ? (studio.mode == 1 ? studio.editor : studio.dream.person.walker)
+      ? (studio.mode == 1
+        ? studio.editor : studio.sacred ? studio.pilgrim.w : studio.dream.person.walker)
       : studio.spatial ? studio.stairs.player.walker : studio.player
   }
   func simulate(_ elapsed: Float) -> Walker {
+    if studio.sacred { return vaultSimulation(elapsed) }
     if studio.grand { return atlasSimulation(elapsed) }
     if studio.spatial && (record || tour) && driver.tick < CircuitDriver.period * 4 {
       if driver.tick == 0 { _ = studio.stairs.interact() }
@@ -327,7 +352,9 @@ final class Canvas: MTKView, MTKViewDelegate {
           : CGSize(width: round(bounds.width * scale), height: round(bounds.height * scale))
       if drawableSize != desired { drawableSize = desired }
     }
-    if studio.grand {
+    if studio.sacred {
+      if !vault.ready(studio, device!) { return }
+    } else if studio.grand {
       atlasPass.prepare(studio.dream.atlas)
       if atlasPass.built != studio.dream.atlas.settings { return }
     }
@@ -348,7 +375,8 @@ final class Canvas: MTKView, MTKViewDelegate {
     atlasPass.simMS = (CACurrentMediaTime() - now) * 1000
     if studio.play && locked {
       ambience.update(
-        active, active: active.sound, dream: studio.grand ? studio.dream : nil, dt: dt)
+        active, active: active.sound, dream: studio.grand && !studio.sacred ? studio.dream : nil,
+        dt: dt)
     }
     if studio.player.motor {
       tread = (tread + dt * 1.15 * 14 / 7.4).truncatingRemainder(dividingBy: 1)
@@ -360,9 +388,13 @@ final class Canvas: MTKView, MTKViewDelegate {
     encoder.setRenderPipelineState(pipeline)
     encoder.setDepthStencilState(depth)
     if studio.grand {
-      atlasPass.encode(encoder, studio, camera, drawableSize, gallery.sky)
+      if studio.sacred {
+        vault.encode(encoder, studio, camera, drawableSize, gallery.sky, atlasPass)
+      } else {
+        atlasPass.encode(encoder, studio, camera, drawableSize, gallery.sky)
+      }
       atlasPass.cpuMS = (CACurrentMediaTime() - now) * 1000
-      atlasHUD(now, camera)
+      if studio.sacred { vaultHUD(now) } else { atlasHUD(now, camera) }
       cmd.addCompletedHandler { [weak self] buffer in
         let ms = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
         DispatchQueue.main.async { self?.atlasPass.gpuMS = ms }
@@ -405,10 +437,10 @@ final class Canvas: MTKView, MTKViewDelegate {
           device!.currentAllocatedSize, "apple7", device!.supportsFamily(.apple7), "ray tracing",
           device!.supportsRaytracing)
         if tour && studio.grand {
-          let w = studio.dream.person.walker
+          let w = studio.sacred ? studio.pilgrim.w : studio.dream.person.walker
           print(
             "district", w.pose.court, "bend", w.pose.link, "up", w.pose.up, "gain",
-            studio.dream.person.gain)
+            studio.sacred ? studio.pilgrim.travel : studio.dream.person.gain)
           if driver.tick == CircuitDriver.period * 4 {
             DispatchQueue.main.async { NSApp.terminate(nil) }
           }
@@ -453,7 +485,7 @@ final class Canvas: MTKView, MTKViewDelegate {
       let name =
         movie
         ? String(format: "frame-%04d", frameID)
-        : studio.grand ? "Palm" : studio.spatial ? "Stairs" : "Iris"
+        : studio.sacred ? "Cathedral" : studio.grand ? "Palm" : studio.spatial ? "Stairs" : "Iris"
       frameID += 1
       let texture = drawable.texture
       let w = texture.width

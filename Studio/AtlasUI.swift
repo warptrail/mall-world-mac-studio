@@ -4,7 +4,7 @@ import simd
 extension Studio {
   func viewMode(_ n: Int) {
     if n == 1 {
-      editor = dream.person.walker
+      editor = sacred ? pilgrim.w : dream.person.walker
       editor.flying = true
       editor.velocity = .zero
     }
@@ -67,6 +67,12 @@ struct AtlasBar: View {
             ForEach(0..<3, id: \.self) { i in Text(Self.modes[i]).tag(i) }
           }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 310)
           Menu("Travel") {
+            Button("Cathedral of Gravity") {
+              s.sacred = true
+              s.debug = false
+              s.viewMode(0)
+            }
+            Divider()
             ForEach(0..<16, id: \.self) { i in Button(GravityAtlas.names[i]) { s.jumpTo(i) } }
             Divider()
             Button("Original Atrium") {

@@ -17,3 +17,5 @@ swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h "$
 build/geometry
 swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h "${sacred[@]}" Studio/{Cathedral,Pilgrim}.swift Tests/Vault.swift build/world.o -lc++ -o build/vault
 build/vault
+swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h "${sacred[@]}" Studio/{Cathedral,Pilgrim,Dreamwalker,ArcadeMesh,SacredArt}.swift Tests/Art.swift build/world.o -lc++ -o build/art
+build/art

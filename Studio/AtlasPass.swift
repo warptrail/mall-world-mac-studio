@@ -5,6 +5,7 @@ final class AtlasPass {
     let id: Int, mesh: MTLBuffer, far: MTLBuffer?
   }
   let pipeline: MTLRenderPipelineState
+  let glass: MTLRenderPipelineState
   let device: MTLDevice
   var batches = [Batch]()
   var built: AtlasSettings?, requested: AtlasSettings?
@@ -22,6 +23,12 @@ final class AtlasPass {
     d.colorAttachments[0].pixelFormat = .bgra8Unorm
     d.depthAttachmentPixelFormat = .depth32Float
     pipeline = try! gpu.makeRenderPipelineState(descriptor: d)
+    let attachment = d.colorAttachments[0]!
+    attachment.isBlendingEnabled = true
+    attachment.sourceRGBBlendFactor = .sourceAlpha
+    attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+    attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+    glass = try! gpu.makeRenderPipelineState(descriptor: d)
     dynamic = (0..<3).map { _ in
       gpu.makeBuffer(length: 2 * 1024 * 1024, options: .storageModeShared)!
     }
