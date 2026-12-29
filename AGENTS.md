@@ -1,8 +1,8 @@
-# DreamWalker | One native Mac engine
+# mall-world-mac-studio | One native Mac engine
 
 The canonical source for all Mac work is the private [warptrail/DreamWalker](https://github.com/warptrail/DreamWalker) repository. Use its `main` branch as the baseline. Keep `origin` pointed at `https://github.com/warptrail/DreamWalker.git` for both fetch and push.
 
-All Studio work continues in the existing DreamWalker macOS app. Use `~/Developer/mall-world/DreamWalker` on `main` as the sole active Git repository. The old Astral checkout and the two-studio brief are historical references. Do not resume their separate app roadmaps.
+All Studio work continues in the existing mall-world-mac-studio macOS app. Use `~/Developer/mall-world/mall-world-mac-studio` on `main` as the sole active Git repository. The old Astral checkout and the two-studio brief are historical references. Do not resume their separate app roadmaps.
 
 ## Start from GitHub main
 
@@ -13,7 +13,7 @@ The first GitHub import replayed the native revisions with new commit IDs. If th
 ## Working in this repository
 
 1. Read the current request, README.md and latest PROGRESS.md entry. Check git rev-parse --show-toplevel, git status --short --branch, local changes and recent history. Preserve the owner's edits.
-2. Keep the existing MallWorldAstral.xcodeproj, MallWorldAstral scheme and Dreamwalker.app identity. Astral is a legacy internal name. Iterate in place with focused local commits. Never create another app, repository or versioned copy for a feature, scene or release.
+2. Keep the existing mall-world-mac-studio.xcodeproj, mall-world-mac-studio scheme and mall-world-mac-studio.app identity. Preserve the legacy bundle identifier for continuity. Iterate in place with focused local commits. Never create another app, repository or versioned copy for a feature, scene or release.
 3. Build toward a general-purpose native game engine. Play and Studio use the same scene state, simulation, renderer and serialization. Add worlds as data, assets or modules. Keep reusable systems independent of individual levels. Let the owner edit, playtest, save and reopen without switching applications.
 4. For implementation work, resume the next relevant unfinished check. Build and exercise the change, record evidence and identify the next test. Preserve working systems during incremental improvements.
 
@@ -64,7 +64,7 @@ Discover actual schemes with `xcodebuild -list -project <project.xcodeproj>`. Re
 After each work session, update the repository's `PROGRESS.md` with the following short record.
 
 ```markdown
-## YYYY-MM-DD — DreamWalker and milestone
+## YYYY-MM-DD — mall-world-mac-studio and milestone
 - Source revision and local build tested
 - What the owner can now do
 - Build and launch commands, app path

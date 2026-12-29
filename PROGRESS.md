@@ -28,3 +28,8 @@
 ## 2026-12-29 UTC — Private GitHub baseline
 - warptrail/DreamWalker was empty. The GitHub connector replayed the three native revisions with matching Git trees. Local 388109d corresponds to GitHub 90312d8. The original local IDs remain intact.
 - Only documentation changed since the tested Mac build. See README.md for launch and test commands. Direct Git authentication failed on this Mac. After authentication, fetch origin, verify matching trees and retain the original history when adopting origin/main. Next runtime check remains the save and reopen test on a bend.
+
+## 2026-12-29 UTC — mall-world-mac-studio
+- Renamed the local project, scheme, target and app from baseline e5dda37. Play and Studio share one target. Kept the bundle identifier and origin. GitHub main bcffaf7 has the same latest commit message, but Git authentication blocked direct tree comparison.
+- Apple M2 arm64. README tests passed including eight links, physics, portals and JSON. Release built, signature verified and open launched build/Build/Products/Release/mall-world-mac-studio.app. No interactive, screenshot, performance or M4 checks.
+- Earlier evidence and references are in ../Historical. The legacy checkout archive was byte-checked excluding build products. Cleanup of original copies awaits approval. Next verify save and reopen on a bend.

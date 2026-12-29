@@ -1,5 +1,5 @@
-#ifndef ASTRAL_WORLD_H
-#define ASTRAL_WORLD_H
+#ifndef MALL_WORLD_H
+#define MALL_WORLD_H
 #include <simd/simd.h>
 #ifdef __cplusplus
 extern "C" {

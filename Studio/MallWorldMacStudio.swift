@@ -121,10 +121,10 @@ final class Studio: ObservableObject {
   }
 }
 
-@main struct Astral: App {
+@main struct MallWorldMacStudio: App {
   @StateObject var studio = Studio()
   var body: some Scene {
-    Window("Dreamwalker", id: "studio") {
+    Window("mall-world-mac-studio", id: "studio") {
       Workspace(s: studio).preferredColorScheme(.dark)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
           _ in studio.walking = false
@@ -268,7 +268,7 @@ struct PlayBar: View {
     VStack(spacing: 0) {
       HStack(spacing: 14) {
         Image(systemName: "moon.stars.fill").foregroundStyle(.orange)
-        Text("DREAMWALKER").tracking(2).font(.caption.bold())
+        Text("mall-world-mac-studio").lineLimit(1).minimumScaleFactor(0.8).font(.caption.bold())
         Divider().frame(height: 16)
         Text("The Impossible Atrium").font(.system(.title3, design: .serif))
         Spacer()
