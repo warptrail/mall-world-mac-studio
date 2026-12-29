@@ -6,6 +6,8 @@ All Studio work continues in the existing mall-world-mac-studio macOS app. Use `
 
 ## Start from GitHub main
 
+Work and commit directly on `main` by default. Reserve separate branches for major experimental changes. Routine work needs no pull request. After merging an experiment, switch back to `main`.
+
 Check the working tree and both origin URLs before syncing. Fetch origin and compare local main with origin/main. Fast-forward a clean, behind checkout with `git merge --ff-only origin/main`. Preserve local edits and unpublished commits. If Git authentication is unavailable, compare against GitHub through the connector and report any unverified state.
 
 The first GitHub import replayed the native revisions with new commit IDs. If the original local history and GitHub have different roots, compare their trees and preserve the original branch before adopting GitHub main. Never force-push or merge unrelated histories to reconcile the import. Use a clean clone of this same repository if needed. Keep mall-world-engine outside the native remotes.

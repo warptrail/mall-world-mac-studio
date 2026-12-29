@@ -50,3 +50,6 @@
 - Mac14,2 Apple M2 8-core GPU, 8 GB, Metal 4, 2560 × 1664 display. Balanced, 1920 × 1080, depth 3, seed 2107. Rendered A → B → C with two bends and ending up (0,−1,0). Startup 48.3 fps. Next 27 one-second samples 58.9–60.1 fps, median 60.0 fps / 16.67 ms. Sampled median GPU 8.94 ms, CPU simulation and encoding 0.388 ms including 0.036 ms in simulation/camera. Metal allocated 121,880,576 bytes. See build/final-motion.log.
 - Metal validation runs for Palm, Echo, Orchid, Möbius, Axis and Observer in build/Evidence. Silent demo build/Relativity-Atrium.mp4 passed Tests/frames.py, 652 frames, 1280 × 720, 24 fps. The luminance check detects gross discontinuities only.
 - No M4, Mac Studio, GPU capture or long thermal run. Approximate contact, reflections, acoustics and authored district layouts. Next verify grazing jamb collisions and off-centre Möbius travel under varied gravity, then compare fixed views during depth changes.
+
+## 2026-12-29 UTC — v2.3 integration
+- Fast-forwarded main to 05ef857 and updated AGENTS.md for direct work on main. All bash test.sh checks passed, including 1,000 graphs and cross-process save and resume. No runtime changes or new GPU measurements. Next check grazing jamb collisions and off-centre Möbius travel.
