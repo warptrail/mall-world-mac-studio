@@ -1,6 +1,6 @@
 import MetalKit
 
-private struct Gate {
+struct Gate {
   var origin = Row.zero, normal = Row.zero, side = Row.zero, up = Row.zero
 }
 
@@ -142,5 +142,5 @@ final class SpatialPass {
   }
 }
 extension SIMD4 where Scalar == Float {
-  fileprivate var xyz: V { V(x, y, z) }
+  var xyz: V { V(x, y, z) }
 }

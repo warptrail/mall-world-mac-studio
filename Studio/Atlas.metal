@@ -1,0 +1,85 @@
+#include <metal_stdlib>
+using namespace metal;
+struct AtlasVertex {float3 point, normal; float4 color;};
+struct Lens {float4 eye,right,up,forward,light,motion;};
+struct Cut {float4 origin,normal,side,up;};
+struct Surface {
+ float4 clip [[position]];
+ float3 point,normal;
+ float4 material;
+};
+vertex Surface atlasVertex(uint i [[vertex_id]],device const AtlasVertex *mesh [[buffer(0)]],constant Lens &c [[buffer(1)]]) {
+ AtlasVertex v=mesh[i];
+ if (v.color.a==5) {
+   v.point += v.normal*fract(c.light.x*1.8/max(.01,length(v.normal)));
+   v.color.a=1;
+ }
+ float3 d=v.point-c.eye.xyz;
+ float z=dot(d,c.forward.xyz);
+ return {float4(dot(d,c.right.xyz)*c.right.w,dot(d,c.up.xyz)*c.up.w,(z-.035)*1.0001591,z),v.point,v.normal,v.color};
+}
+fragment float4 atlasSurface(Surface in [[stage_in]],constant Lens &c [[buffer(1)]],constant Cut *portals [[buffer(2)]],constant float4x4 &local [[buffer(3)]]) {
+ float3 v=in.point-c.eye.xyz;
+ float prev=0;
+ for(int i=0;i<int(c.motion.y);i++){
+   Cut g=portals[i];
+   float d=dot(g.origin.xyz-c.eye.xyz,g.normal.xyz), denom=dot(v,g.normal.xyz);
+   bool parent=i>=int(c.motion.x);
+   if(denom<=0 || d<-.0001 || denom<d-.0001){
+     if(!parent) discard_fragment();
+     continue;
+   }
+   float t=d/denom;
+   float3 hit=c.eye.xyz+v*t-g.origin.xyz;
+   float x=dot(hit,g.side.xyz),y=dot(hit,g.up.xyz);
+   bool inside=abs(x)<g.side.w && y>=-.001 && y<g.up.w;
+   if(parent ? (inside && t>prev) : (!inside || t<prev-.0001)) discard_fragment();
+   if(!parent) prev=t;
+ }
+ float3 p=(local*float4(in.point,1)).xyz;
+ float3 n=normalize((local*float4(in.normal,0)).xyz);
+ float3 dir=normalize((local*float4(v,0)).xyz);
+ if(dot(n,dir)>0) n=-n;
+ float3 ray=reflect(dir,n);
+ float3 col=in.material.rgb;
+ int tag=int(in.material.a);
+ float f=pow(1.-abs(dot(n,dir)),4.);
+ float dist=length(v);
+ float3 sky=mix(float3(.82,.44,.58),float3(.25,.25,.57),smoothstep(-.2,.8,ray.y));
+ float sun=saturate(dot(n,normalize(float3(-.6,.85,.2))));
+ float3 rgb=col*(float3(.43,.39,.56)+sun*float3(.59,.53,.43));
+ float3 q=p-float3(-5,2.,1);
+ rgb+=float3(.12,.62,.73)*2./(1.+dot(q,q));
+ float3 spot=p-float3(-7,4.5,6.7);
+ rgb+=float3(1.,.55,.18)*6./(1.+dot(spot,spot));
+ if(tag==2 || tag==-1) {
+   float3 grid=abs(fract(p*.68+.5)-.5)+abs(n);
+   float edge=min(grid.x,min(grid.y,grid.z));
+   float pattern=sin(6.*p.z+3.*sin(p.x*3.+sin(p.z*5.)));
+   rgb*=.95+.036*pattern-.19*(1.-smoothstep(.001,.012,edge))*(1.-smoothstep(7.,22.,dist));
+   float3 probe=sky;
+   if(c.light.w>0 && ray.y>.01){
+     float3 sample=p+ray*(6.-p.y)/ray.y;
+     float w=length(sample.xz-float2(-7,6.7));
+     probe+=float3(.95,.53,.2)*exp(-.8*abs(w-2.3));
+     probe+=float3(.2,.11,.17)*smoothstep(.25,.49,abs(fract(sample.x/4.)-.5));
+   }
+   rgb=mix(rgb,probe,.11+.39*f);
+   if(abs(p.y)<.08 && c.motion.z<6) {
+     rgb*=1.-.55*exp(-.24*dot(q.xz,q.xz));
+   }
+ }
+ if(tag==3) rgb=col*(.44+.76*saturate(ray.y)+.8*pow(abs(ray.z),14.))+.14*sky;
+ if(tag==4) rgb=mix(col,sky,.34)+.21*sin(p.y*19.+c.light.y*14.)+.17;
+ if(tag==7) rgb=mix(col*.68,sky,.23+f*.47)+.12*pow(abs(ray.x),10.);
+ if(tag==6) rgb=col*(c.light.z>0 ? 1.75:.7+.38*ray.y);
+ if(tag==1) rgb=col*1.38;
+ if(c.light.z>0) {
+   float3 r=p-(c.motion.z==8 ? float3(-1.95,1.6,-1.6):float3(6,1.6,0));
+   rgb+=float3(.96,.43,.13)*2.4/(1.+dot(r,r));
+ }
+ float fog=1.-exp(-.000112*dist*dist);
+ rgb=mix(rgb,float3(.51,.38,.58),fog);
+ if(tag==8) rgb=col;
+ return float4(rgb,1);
+}

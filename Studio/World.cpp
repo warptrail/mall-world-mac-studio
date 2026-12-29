@@ -334,6 +334,8 @@ World generate(unsigned seed) {
 // Each bay owns its mesh in landing coordinates. Material tags above 4
 // belong only to the spatial pass. +X faces the central light well.
 World staircaseMesh(int region) {
+  bool openBack = region == 8;
+  if (openBack) region = 0;
   Mesh m;
   Frame f = {{0,0,0},{0,1,0},{0,0,-1}};
   auto box = [&](int c,float x,float y,float z,float w,float h,float d) {
@@ -386,8 +388,10 @@ World staircaseMesh(int region) {
     for(float k:{-1.f,1.f}) box(bulb,-2.1,base+4.5,z+k,.24,.05,.24);
   }
   box(ink,-3.17,3,-13,.32,10,2);
+  if (!openBack) {
   box(trim,0,2,3.13,6,9,.26);
   for(int j=-5;j<=5;j++) box(brass,j*.53,2,2.97,.04,8,.08);
+  }
   // Distant balcony, clerestory and overhead skylight ribs.
   box(jade,0,5.45,2.67,6,.55,1.5);
   box(light,0,5.44,1.9,6,.063,.05);
