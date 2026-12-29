@@ -19,3 +19,8 @@
 - bash test.sh passed seed fixture, path seams, jump, wall and rail limits, all eight forward links, continuous six-court cycle, recovery, motor, crouch, record shop, portal and Walker JSON. Observed live Iris to Lyra gravity rotation, portal count 1 in West Arcade, Escape, flight and recovery, motor switch, reset and resolution cap across test builds.
 - Apple M2 8 GiB, native single-sample Metal, 141948 triangles. Startup 34 fps at 2320×1288, later sample 57.5. Capped movement sample 60 fps / 16.67 ms at 1920×1066. Not a sustained 1080p benchmark. Capture ../Evidence/Dreamwalker-2107.png.
 - Fixed seed, authored collision envelopes, one portal pair, three shops. See README for limits. No formal M4 results, listening test, save panel relaunch or GPU validation. Next verify save/relaunch while on the bend and backwards portal crossing at oblique angles. Validate clearance before generalizing west arcade to new seeds.
+
+## 2026-12-29 UTC — DreamWalker single-app repository
+- Native baseline 599808f, web reference v2.1-relativity d29a7d8. Continue Play and Studio together on main in ~/Developer/mall-world/DreamWalker. Older relative evidence and shortcut paths refer to ~/Developer/MallWorld.
+- bash test.sh passed all fixture and physics checks on Apple M2. README.md Release build succeeded with the installed Metal toolchain. Run open build/Dreamwalker/Build/Products/Release/Dreamwalker.app here.
+- Repository transition only. No runtime changes, new screenshots, interactive launch, frame measurements or M4 checks. Next save on a bend, quit, reopen and compare player position and orientation, then cross the portal backwards at an angle.

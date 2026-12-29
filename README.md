@@ -1,6 +1,6 @@
 # Dreamwalker • The Impossible Atrium
 
-Native ARM64 macOS 14+ vertical slice built on the Astral Metal preview. The original WebGL 2 Relativity experience remains in scenes/astral-arcade/engine. This target builds independently. Xcode needs its Metal toolchain.
+Native ARM64 macOS 14+ vertical slice built on the Astral Metal preview. The WebGL 2 Relativity reference lives in the separate warptrail/mall-world-engine repository on v2.1-relativity. This target builds independently. Xcode needs its Metal toolchain.
 
 From the folder containing MallWorldAstral.xcodeproj run
 
