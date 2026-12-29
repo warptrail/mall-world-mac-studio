@@ -1,0 +1,6 @@
+#!/bin/sh
+[ "$(git symbolic-ref --quiet --short HEAD)" = main ] || exit 0
+if git diff --cached --quiet -- CREATIVE_CONTEXT.md || ! git show :CREATIVE_CONTEXT.md | grep -q '[[:alnum:]]'; then
+    echo "Update and stage CREATIVE_CONTEXT.md for the creative assistant before committing to main." >&2
+    exit 1
+fi

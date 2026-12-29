@@ -63,6 +63,12 @@ The proposed `.mallworld` package is an interchange goal. Confirm existing imple
 
 Discover actual schemes with `xcodebuild -list -project <project.xcodeproj>`. Record working build and test commands in README.md. Use Metal validation and GPU capture when available. Compare screenshots with fixed seed, camera, lighting and time. Report measured results separately for M2 and M4. Label unavailable hardware and unrun checks explicitly.
 
+### Creative assistant handoff
+
+Include an updated root `CREATIVE_CONTEXT.md` with every change to `main`, including merges and documentation updates. For a fast-forward, prepare the update on the incoming branch before integration. Refresh the date and what changed, even if gameplay stayed the same. Keep the file short and self-contained for a separate ChatGPT thread reading only this file through GitHub. Describe the visitor experience, verified capabilities, limits and next checks in plain language. Label unapproved ideas and remove stale claims. Keep technical history in `PROGRESS.md`. Verify the staged handoff before committing. The local pre-commit check can be enabled with `git config --local core.hooksPath .githooks` in a checkout without other hooks. Push permission is still required.
+
+### Engineering log
+
 After each work session, update the repository's `PROGRESS.md` with the following short record.
 
 ```markdown

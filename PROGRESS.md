@@ -53,3 +53,7 @@
 
 ## 2026-12-29 UTC — v2.3 integration
 - Fast-forwarded main to 05ef857 and updated AGENTS.md for direct work on main. All bash test.sh checks passed, including 1,000 graphs and cross-process save and resume. No runtime changes or new GPU measurements. Next check grazing jamb collisions and off-centre Möbius travel.
+
+## 2026-12-29 UTC — Creative assistant handoff
+- Based on c3f7b31. CREATIVE_CONTEXT.md summarizes v2.3 for the isolated ChatGPT thread. Enabled the tracked pre-commit check locally. Missing update rejected, staged update accepted, git diff --cached --check passed.
+- Documentation and workflow only. No build, launch, hardware tests or captures this session. See the v2.3 entry for launch commands and evidence. Next verify the thread reads the briefing from GitHub main. Portal frame and Möbius checks remain open.
