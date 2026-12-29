@@ -231,9 +231,15 @@ extension Canvas {
       studio.notice = ""
     }
     guard studio.debug else { return }
-    let g = p.w.pose.up * -t.acceleration
+    let nearest =
+      studio.mode == 1 && p.id < studio.cathedral.store
+      ? studio.cathedral.select(studio.editor.position, current: p.id) : p.id
+    let up =
+      studio.mode == 1 && nearest < studio.cathedral.store
+      ? studio.cathedral.faces[nearest].frame.y : p.w.pose.up
+    let g = up * -t.acceleration
     studio.details = """
-      \(studio.cathedral.name(p.id))   ·   \(p.w.visited.filter{$0<studio.cathedral.store}.count) / \(studio.cathedral.store) districts   ·   \(Int(p.travel)) m
+      \(studio.cathedral.name(nearest))   ·   \(p.w.visited.filter{$0<studio.cathedral.store}.count) / \(studio.cathedral.store) districts   ·   \(Int(p.travel)) m
       \(String(format:"gravity  %.2f  %.2f  %.2f    scale %.3f",g.x,g.y,g.z,t.scale))
       \(t.laps) circuits   ·   \(t.parity>0 ? "right":"left") handed   ·   \(p.tiles) heptagon crossings
       \(atlasPass.triangles) triangles   ·   \(atlasPass.draws) draws   ·   \(String(format:"%.2f",atlasPass.gpuMS)) ms GPU

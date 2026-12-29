@@ -62,7 +62,15 @@ struct Pilgrim: Codable {
   mutating func rotate(_ x: Float, _ y: Float) { w.rotate(x * transport.parity, y) }
   mutating func step(_ input: Controls, _ c: Cathedral) {
     let dt = Walker.dt
+    let before = w.pose.floor
+    let previous = clock
     if motor { clock = (clock + dt).truncatingRemainder(dividingBy: 600) }
+    if id >= c.store && id < c.disk && w.grounded {
+      let old = Self.platform(previous)
+      if Self.onPlatform(room.inverse.point(w.pose.floor), old) {
+        w.pose.floor += room.vector(Self.platform(clock) - old)
+      }
+    }
     water = (water + dt).truncatingRemainder(dividingBy: 600)
     let k = transport.scale
     var control = input
@@ -78,7 +86,6 @@ struct Pilgrim: Codable {
     w.vertical *= k
     w.eye *= k
     w.impact *= k
-    let before = w.pose.floor
     let hops = w.crossings
     if id == c.disk {
       hyperbolicStep()
@@ -199,6 +206,15 @@ struct Pilgrim: Codable {
     w.crossings &+= 1
     w.safe = w.pose
   }
+  // The shuttle follows the rise between landings. Use the same height envelope for
+  // a rider and the rendered shuttle in either orientation of Orchid.
+  static func platform(_ time: Float) -> V {
+    let z = 9 * sin(time * .pi / 6)
+    return V(-6, level(z) + 0.34, z)
+  }
+  static func onPlatform(_ p: V, _ deck: V) -> Bool {
+    abs(p.x - deck.x) <= 1.45 && abs(p.z - deck.z) <= 1.2
+  }
   static let inversion = Rigid(zenith * 12, x: south, y: -zenith, z: east)
   static func level(_ z: Float) -> Float { min(3, max(0, (6 - z) * 0.25)) }
   private mutating func shopStep(_ c: Cathedral) {
@@ -273,7 +289,8 @@ struct Pilgrim: Codable {
       p.z = copysign(14 - r, p.z)
       stop(room.z * copysign(1, p.z))
     }
-    p.y = Self.level(p.z)
+    let deck = Self.platform(clock)
+    p.y = Self.onPlatform(p, deck) ? deck.y : Self.level(p.z)
     w.pose.floor = room.point(p)
   }
 

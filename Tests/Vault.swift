@@ -2,6 +2,48 @@ import Foundation
 import simd
 
 @main struct VaultChecks {
+  // One walk, steering with look and forward input only. Cross every
+  // edge of a spanning tree twice without spawning or correcting poses.
+  static func pilgrimage(_ c: Cathedral) {
+    var walk = Pilgrim(c)
+    var seen = Set<Int>()
+    func move(to destination: Int) {
+      for _ in 0..<4800 {
+        let pose = walk.w.pose
+        var speed: Float = 1
+        if pose.link < 0 {
+          let here = c.faces[pose.court].frame
+          var target = c.faces[destination].frame.offset
+          if pose.court != destination {
+            let delta = target - here.offset
+            target = here.offset + normalize(delta - dot(delta, here.y) * here.y) * (c.apothem + 1)
+          }
+          let d = target - pose.floor
+          if length(d) < 0.08 && pose.court == destination {
+            for _ in 0..<40 { walk.step(Controls(), c) }
+            return
+          }
+          speed = min(1, length(d) / 2)
+          let turn = atan2(dot(d, walk.w.right), dot(d, pose.facing))
+          walk.rotate(turn, 0)
+        }
+        walk.step(Controls(forward: speed, sprint: true), c)
+      }
+      fatalError("Stalled walking to \(destination) on \(walk.w.pose)")
+    }
+    func explore(_ i: Int) {
+      seen.insert(i)
+      for j in c.faces[i].neighbors where !seen.contains(j) {
+        move(to: j)
+        explore(j)
+        move(to: i)
+      }
+    }
+    move(to: 0)
+    explore(0)
+    precondition(walk.id == 0 && walk.w.visited.count == 12 && walk.transport.basis.valid)
+    print("Walked", walk.travel, "m through all twelve courts and back to Aster")
+  }
   static func main() throws {
     for (solid, count) in zip(Solid.allCases, [4, 6, 8, 12, 20]) {
       for strength: Float in [0, 0.5, 1] {
@@ -68,6 +110,7 @@ import simd
       precondition((visitor.w.pose.up.y < 0.1) == (policy == .gravity))
       if policy == .quarter { precondition(abs(visitor.w.pose.facing.x) > 0.99) }
     }
+    pilgrimage(c)
     var tour = Pilgrim(c)
     for i in 0..<(CircuitDriver.period * 4) { tour.tourTick(i, c) }
     precondition(tour.id == 3 && tour.w.visited == [0, 1, 3] && tour.travel > 118)
@@ -90,6 +133,19 @@ import simd
     precondition(upside.w.crossings == 1 && upside.w.pose.up == -zenith)
     let recovered = try Pilgrim.restore(JSONEncoder().encode(upside))
     precondition(recovered.w.pose.floor == upside.w.pose.floor)
+    for orientation in [Rigid(), Pilgrim.inversion] {
+      var rider = Pilgrim(c)
+      rider.room = orientation
+      rider.w.pose = Pose(
+        floor: orientation.point(Pilgrim.platform(0)), up: orientation.y, facing: -orientation.z,
+        court: c.store)
+      for _ in 0..<360 { rider.step(Controls(), c) }
+      precondition(distance(rider.w.pose.floor, orientation.point(Pilgrim.platform(3))) < 0.002)
+      let stop = rider.w.pose.floor
+      rider.motor = false
+      for _ in 0..<120 { rider.step(Controls(), c) }
+      precondition(distance(stop, rider.w.pose.floor) < 0.001)
+    }
     var rail = Pilgrim(c)
     rail.w.pose = Pose(floor: V(0, 1.5, 0), facing: east, court: c.store)
     for _ in 0..<300 { rail.step(Controls(forward: 1), c) }

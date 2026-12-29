@@ -210,6 +210,16 @@ final class VaultPass {
         }
       }
     }
+    if domain >= c.store && domain < c.disk && s.layers.contains(.architecture) {
+      let deck = Pilgrim.platform(p.clock)
+      for f in [Rigid(), Pilgrim.inversion] {
+        mesh.frame = f
+        mesh.box(deck - zenith * 0.15, V(2.9, 0.30, 2.4), mesh.bronze)
+        mesh.box(deck - zenith * 0.016, V(2.71, 0.04, 2.22), mesh.teal)
+        mesh.ring(deck + zenith * 0.028, east, south, 0.77, 0.05, 0x157ffcf, 2 * .pi, 5)
+      }
+      mesh.frame = Rigid()
+    }
     if s.layers.contains(.path) && domain != c.disk {
       var axes = p.transport.basis
       axes.offset = p.w.position + p.w.pose.up * 0.72 + p.w.pose.facing * 3
