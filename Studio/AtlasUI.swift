@@ -121,6 +121,8 @@ struct AtlasBar: View {
       Slider(value: $settings.radius, in: 30...46, step: 1)
       Text("Surrealism  \(Int(settings.surrealism*100))%")
       Slider(value: $settings.surrealism, in: 0...1)
+      Text("Gravity  \(Int(settings.gravity)) m/s²")
+      Slider(value: $settings.gravity, in: 2...24, step: 1)
       Text("Plant height")
       Slider(value: $settings.vegetation, in: 0...2)
       Text("Gallery density")

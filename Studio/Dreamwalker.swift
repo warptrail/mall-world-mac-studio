@@ -14,6 +14,7 @@ struct AtriumSession: Codable {
   var markers = [Landmark]()
   var discoveries = Set<Int>()
   var settingsIndex = 1, depth = 3
+  var adaptive = true
   var belt = true
   var energy: Double = 0
   var clock: Float = 0, waterTime: Float = 0

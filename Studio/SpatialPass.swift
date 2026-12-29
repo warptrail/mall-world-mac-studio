@@ -1,9 +1,5 @@
 import MetalKit
 
-struct Gate {
-  var origin = Row.zero, normal = Row.zero, side = Row.zero, up = Row.zero
-}
-
 final class SpatialPass {
   let pipeline, sky: MTLRenderPipelineState
   private var gates = Array(repeating: Gate(), count: 8)
@@ -140,7 +136,4 @@ final class SpatialPass {
       draws += 1
     }
   }
-}
-extension SIMD4 where Scalar == Float {
-  var xyz: V { V(x, y, z) }
 }

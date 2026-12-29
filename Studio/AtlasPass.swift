@@ -1,73 +1,5 @@
 import MetalKit
 
-struct AtriumPath {
-  var domain: Int
-  var view = Rigid()
-  var previous = -1, depth = 0
-  var clips = [Gate]()
-  var exits = [Gate]()
-  var bounds = Row(-1, -1, 1, 1)
-  // Positive-depth aperture projections are convex. Intersect their
-  // conservative NDC bounds before paying for another copy of a district.
-  static func window(_ f: Rigid, _ e: SpatialPortal, _ camera: Camera, _ parent: Row) -> Row? {
-    var a = Row(1, 1, -1, -1)
-    for x in [-e.halfWidth, e.halfWidth] {
-      for y in [Float(0), e.height] {
-        let d = f.point(V(x, y, 0)) - camera.eye.xyz
-        let z = dot(d, camera.forward.xyz)
-        if z < 0.03 { return parent }
-        let u = dot(d, camera.right.xyz) * camera.right.w / z
-        let v = dot(d, camera.up.xyz) * camera.up.w / z
-        a = Row(min(a.x, u), min(a.y, v), max(a.z, u), max(a.w, v))
-      }
-    }
-    a = Row(max(a.x, parent.x), max(a.y, parent.y), min(a.z, parent.z), min(a.w, parent.w))
-    return a.x < a.z && a.y < a.w ? a : nil
-  }
-  // Ancestor gates live in the root chart until binding a camera.
-  static func paths(
-    _ atlas: GravityAtlas, _ root: Int, _ camera: Camera, _ limit: Int, _ budget: Int
-  ) -> [AtriumPath] {
-    var queue = [AtriumPath(domain: GravityAtlas.domain(root))]
-    queue.reserveCapacity(budget)
-    var i = 0
-    while i < queue.count && queue.count < budget {
-      let parent = queue[i]
-      if parent.depth >= limit { break }
-      for e in atlas.graph.portals
-      where GravityAtlas.domain(e.source) == parent.domain && e.reverse != parent.previous {
-        let f = parent.view.inverse * e.from
-        let delta = f.offset - camera.eye.xyz
-        let z = dot(delta, camera.forward.xyz)
-        if !e.openSides {
-          if dot(delta, f.z) < -0.0001 || z < -5 { continue }
-          func outside(_ a: Row) -> Bool {
-            abs(dot(delta, a.xyz)) * a.w - z > 5.5 * sqrt(1 + a.w * a.w)
-          }
-          if outside(camera.right) || outside(camera.up) { continue }
-        }
-        var child = AtriumPath(
-          domain: GravityAtlas.domain(e.destination), view: e.transform * parent.view,
-          previous: e.id, depth: parent.depth + 1, clips: parent.clips)
-        child.bounds = parent.bounds
-        if !e.openSides {
-          guard let aperture = window(f, e, camera, parent.bounds) else { continue }
-          child.bounds = aperture
-          let gate = Gate(
-            origin: Row(f.offset, 0), normal: Row(f.z, 0), side: Row(f.x, e.halfWidth),
-            up: Row(f.y, e.height))
-          child.clips.append(gate)
-          queue[i].exits.append(gate)
-        }
-        queue.append(child)
-        if queue.count == budget { break }
-      }
-      i += 1
-    }
-    return queue
-  }
-}
-
 final class AtlasPass {
   struct Batch {
     let id: Int, mesh: MTLBuffer, far: MTLBuffer?
@@ -79,6 +11,7 @@ final class AtlasPass {
   var draws = 0, triangles = 0, instances = 0
   var gpuMS = 0.0, cpuMS = 0.0, simMS = 0.0
   var gates = Array(repeating: Gate(), count: 20)
+  let moving = ArcadeMesh()
   var dynamic = [MTLBuffer]()
   var slot = 0
   init(_ gpu: MTLDevice, _ lib: MTLLibrary) {
@@ -89,7 +22,9 @@ final class AtlasPass {
     d.colorAttachments[0].pixelFormat = .bgra8Unorm
     d.depthAttachmentPixelFormat = .depth32Float
     pipeline = try! gpu.makeRenderPipelineState(descriptor: d)
-    dynamic = (0..<3).map { _ in gpu.makeBuffer(length: 1024 * 1024, options: .storageModeShared)! }
+    dynamic = (0..<3).map { _ in
+      gpu.makeBuffer(length: 2 * 1024 * 1024, options: .storageModeShared)!
+    }
   }
   func prepare(_ atlas: GravityAtlas) {
     if requested == atlas.settings { return }
@@ -169,7 +104,7 @@ final class AtlasPass {
     let root = overview ? 0 : s.person.region
     let paths = AtriumPath.paths(
       a, root, base, overview ? 0 : s.depth, [6, 12, 16, 22][s.settingsIndex])
-    let moving = ArcadeMesh()
+    moving.vertices.removeAll(keepingCapacity: true)
     var ranges = [(Int, Int, Int)]()
     func object(_ id: Int, _ p: V, _ radius: Float, _ color: Int) {
       let start = moving.vertices.count
@@ -192,6 +127,17 @@ final class AtlasPass {
       moving.sphere(Cascade.particle(t, a), 0.10, 0x18ceaff, 2)
     }
     if studio.mode != 0 {
+      if studio.flags.contains(2) {
+        for e in a.graph.portals where GravityAtlas.domain(e.source) == 0 {
+          let p = e.from.offset
+          let w = e.from.x * e.halfWidth
+          let h = e.from.y * e.height
+          moving.beam(p - w, p - w + h, 0.1, 0x8ff44c7)
+          moving.beam(p + w, p + w + h, 0.1, 0x8ff44c7)
+          moving.beam(p - w + h, p + w + h, 0.1, 0x8ff44c7)
+          moving.beam(p + h / 2, p + h / 2 + e.from.z, 0.1, 0x8ff44c7)
+        }
+      }
       for i in 0..<6 {
         let f = a.frames[i]
         moving.beam(f.offset + f.y * 7, f.offset, 0.12, 0x8ff5955)

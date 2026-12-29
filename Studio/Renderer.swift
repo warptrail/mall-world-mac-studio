@@ -1,8 +1,7 @@
 import MetalKit
 import SwiftUI
 
-typealias Row = SIMD4<Float>
-struct Camera {
+struct Camera: PortalLens {
   var eye, right, up, forward, light, motion: Row
   init(_ p: Project, _ e: RouteEdge, aspect: Float, player: Walker?, tread: Float) {
     var pos = V(11, 8, 11)

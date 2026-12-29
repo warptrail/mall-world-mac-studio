@@ -111,6 +111,7 @@ final class Studio: ObservableObject {
       let encoder = JSONEncoder()
       encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
       if grand {
+        dream.adaptive = adaptive
         try encoder.encode(dream).write(to: url, options: .atomic)
         return
       }
@@ -132,6 +133,7 @@ final class Studio: ObservableObject {
       let data = try Data(contentsOf: url)
       if let restored = try? AtriumSession.restore(data) {
         dream = restored
+        adaptive = restored.adaptive
         grand = true
         spatial = false
         play = true
@@ -192,12 +194,21 @@ final class Studio: ObservableObject {
     }.defaultSize(width: 1160, height: 760)
       .commands {
         CommandMenu("Topology") {
-          ForEach(1...9, id: \.self) { n in
-            let items = [
-              "Diagnostics", "Openings", "Region graph", "Axes", "Gravity", "Unfolded space",
-              "Collision floor", "Flight", "Reset experiment",
-            ]
-            Button("F\(n)   " + items[n - 1]) { studio.diagnostic(n) }.disabled(!studio.spatial)
+          if studio.grand {
+            Button("Diagnostics") { studio.debug.toggle() }
+            Button("Region graph") { studio.diagnostic(3) }
+            Button("Portal paths") { studio.diagnostic(6) }
+            Button("Architect") { studio.viewMode(1) }
+            Button("Observer") { studio.viewMode(2) }
+            Button("Dreamwalker") { studio.viewMode(0) }
+          } else {
+            ForEach(1...9, id: \.self) { n in
+              let items = [
+                "Diagnostics", "Openings", "Region graph", "Axes", "Gravity", "Unfolded space",
+                "Collision floor", "Flight", "Reset experiment",
+              ]
+              Button("F\(n)   " + items[n - 1]) { studio.diagnostic(n) }.disabled(!studio.spatial)
+            }
           }
         }
         CommandGroup(replacing: .newItem) {

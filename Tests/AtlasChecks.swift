@@ -82,6 +82,22 @@ import simd
         }
       }
     }
+    struct Lens: PortalLens {
+      let eye: Row
+      let right = Row(1, 0, 0, 1), up = Row(0, 1, 0, 1), forward = Row(0, 0, -1, 1)
+    }
+    let lens = Lens(eye: Row(0, 1, 4, 1))
+    let door = SpatialPortal(
+      id: 0, reverse: 1, source: 0, destination: 1, from: Rigid(), to: Rigid(), halfWidth: 1,
+      height: 2, openSides: false)
+    let aperture = AtriumPath.window(Rigid(), door, lens, Row(-1, -1, 1, 1))
+    precondition(aperture == Row(-0.25, -0.25, 0.25, 0.25))
+    precondition(AtriumPath.window(Rigid(east * 10), door, lens, Row(-1, -1, 1, 1)) == nil)
+    let through = AtriumPath.paths(atlas, 6, lens, 4, 10)
+    precondition(through.contains { $0.domain == 0 && $0.clips.count == 1 } && through.count <= 10)
+    let unfolded = AtriumPath.paths(atlas, 8, lens, 5, 16)
+    precondition(unfolded.count <= 16 && unfolded.filter { $0.domain == 8 }.count > 1)
+    print("Aperture projection, offscreen culling, nested views and budget passed")
     var flow = Rigid()
     for i in 0..<4 {
       let t = Cascade.transfer(i, atlas)
