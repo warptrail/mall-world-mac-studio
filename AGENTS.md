@@ -1,8 +1,8 @@
 # mall-world-mac-studio | One native Mac engine
 
-The canonical source for all Mac work is the private [warptrail/DreamWalker](https://github.com/warptrail/DreamWalker) repository. Use its `main` branch as the baseline. Keep `origin` pointed at `https://github.com/warptrail/DreamWalker.git` for both fetch and push.
+The canonical source for all Mac work is the private [warptrail/mall-world-mac-studio](https://github.com/warptrail/mall-world-mac-studio) repository. Use its `main` branch as the baseline. Keep `origin` pointed at `git@github.com:warptrail/mall-world-mac-studio.git` for both fetch and push.
 
-All Studio work continues in the existing mall-world-mac-studio macOS app. Use `~/Developer/mall-world/mall-world-mac-studio` on `main` as the sole active Git repository. The old Astral checkout and the two-studio brief are historical references. Do not resume their separate app roadmaps.
+All Studio work continues in the existing mall-world-mac-studio macOS app. Use `~/Developer/mall-world-mac-studio` on `main` as the sole active Git repository. The old Astral checkout and the two-studio brief are historical references. Do not resume their separate app roadmaps.
 
 ## Start from GitHub main
 
