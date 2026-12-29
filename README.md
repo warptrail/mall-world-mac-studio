@@ -4,6 +4,35 @@ A native macOS engine for exploring and editing impossible architecture. In the 
 
 **Play** gives you free movement through the mall. **Studio** lets you follow a guided route, change the lighting and save a camera setup. Both modes use the same world and Metal renderer in one app.
 
+## v2.3 · The Grand Relativity Atrium
+
+The default scene is the Grand Relativity Atrium. **Travel** opens all 16 regions and both legacy scenes. **World** controls generation, graphics and portal depth. See the [exploration guide, engineering notes and limitations](RelativityAtrium.md).
+
+```sh
+bash test.sh
+xcodebuild -project mall-world-mac-studio.xcodeproj -scheme mall-world-mac-studio \
+  -configuration Release -derivedDataPath build/v23 build
+d=build/v23/Build/Products/Release
+open "$d/mall-world-mac-studio.app"
+```
+
+Click in the viewport and walk forward. Stand still on the escalator, then walk straight across Meridian to reach the ceiling. Press **Esc** to release the mouse. Use **F1** for diagnostics, **Q** for an orb, **P** to mark a spot, **F** to fly and **O** for an orbit view. **⌘S** and **⌘O** save and reopen JSON sessions.
+
+Run these optional checks one at a time with the interactive app closed. The benchmark exits automatically. Capture writes beside the app. The legacy recording flag also records the Grand Atrium when it is the active scene. FFmpeg is needed only for the optional movie and its frame check.
+
+```sh
+app="$d/mall-world-mac-studio.app/Contents/MacOS/mall-world-mac-studio"
+"$app" --benchmark --tour
+MTL_DEBUG_LAYER=1 "$app" --benchmark --capture --district=6
+"$app" --record-stairs
+ffmpeg -framerate 24 -i "$d/frame-%04d.jpg" -pix_fmt yuv420p -c:v libx264 -crf 17 -movflags +faststart build/Relativity-Atrium.mp4
+python3 Tests/frames.py build/Relativity-Atrium.mp4
+```
+
+## Original Atrium and Studio
+
+Select **Travel → Original Atrium** or launch with `--iris` for the following controls and formats.
+
 ## Build and launch
 
 Use an Apple Silicon Mac running macOS 14 or later with Xcode and its Metal toolchain installed. The app runs independently of the web engine. The test script also uses Python 3.
@@ -16,7 +45,7 @@ xcodebuild -project mall-world-mac-studio.xcodeproj \
   -configuration Release \
   -derivedDataPath build build
 
-open build/Build/Products/Release/mall-world-mac-studio.app
+open build/Build/Products/Release/mall-world-mac-studio.app --args --iris
 ```
 
 ## Take a first walk
@@ -86,7 +115,7 @@ For a manual save check, stop halfway around a bend in Play, save, quit and reop
 
 ## The Infinite Staircase
 
-In Play, select **Infinite Staircase**. Click the viewport and press **E** near the golden fox to light it. Walk straight up to the next mosaic, turn **right** and repeat four times. Look right across the rails partway up a flight. The level below is another view into the same graph. Use **Esc** to change recursion depth (1–8), switch back to the Atrium or save. **⌘S** and **⌘O** support a separate version 3 staircase JSON session including the graph, fox, player, counters and safe pose. This format is specific to the experiment.
+Select **Travel → Standalone Staircase**. Click the viewport and press **E** near the golden fox to light it. Walk straight up to the next mosaic, turn **right** and repeat four times. Look right across the rails partway up a flight. The level below is another view into the same graph. Use **Esc** to change recursion depth (1–8), switch back to the Atrium or save. **⌘S** and **⌘O** support a separate version 3 staircase JSON session including the graph, fox, player, counters and safe pose. This format is specific to the experiment.
 
 While captured, use **F1** for telemetry, **F2** for portals, **F3** for the graph, **F4** for axes, **F5** for gravity, **F6** for the unfolded elevation diagram and tinted instances, **F7** for floor guides, **F8** for flight and **F9** to reset. Use Fn with the function keys if macOS intercepts them, or use the **Topology** menu. **R** returns to safe ground. The Atrium's Studio inspector is available after switching back to that scene.
 

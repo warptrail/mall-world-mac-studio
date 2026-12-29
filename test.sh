@@ -9,3 +9,5 @@ build/physics
 swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h Studio/{Walker,Topology,Staircase}.swift Tests/TopologyChecks.swift build/world.o -lc++ -o build/topology
 build/topology
 swiftc -module-cache-path build/test-cache -import-objc-header Studio/World.h Studio/{Walker,Topology,Staircase,GravityAtlas,Dreamwalker,ArcadeMesh,Aperture}.swift Tests/AtlasChecks.swift build/world.o -lc++ -o build/atlas && build/atlas
+build/atlas save build/bend-session.json
+build/atlas reopen build/bend-session.json

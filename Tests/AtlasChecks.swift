@@ -3,6 +3,32 @@ import simd
 
 @main struct AtlasChecks {
   static func main() throws {
+    // A second process reconstructs a saved mid-bend pose and compares
+    // it with an independently driven reference, including the next tick.
+    if CommandLine.arguments.count == 3 {
+      let url = URL(fileURLWithPath: CommandLine.arguments[2])
+      var session = AtriumSession()
+      for _ in 0..<1080 { session.step(Controls(forward: 1)) }
+      precondition(
+        session.person.walker.pose.link >= 0 && abs(session.person.walker.pose.up.x) > 0.1)
+      session.mark()
+      session.drop()
+      if CommandLine.arguments[1] == "save" {
+        try JSONEncoder().encode(session).write(to: url, options: .atomic)
+        return
+      }
+      var restored = try AtriumSession.restore(Data(contentsOf: url))
+      for _ in 0..<240 {
+        precondition(restored.person.walker.position == session.person.walker.position)
+        precondition(restored.person.walker.look == session.person.walker.look)
+        precondition(restored.orb?.walker.position == session.orb?.walker.position)
+        session.step(Controls(forward: 1))
+        restored.step(Controls(forward: 1))
+      }
+      precondition(restored.markers.count == 1)
+      print("Separate-process bend save/reopen and 240 continuation ticks passed")
+      return
+    }
     for seed in 0..<1000 {
       let a = GravityAtlas(
         AtlasSettings(seed: seed, radius: 30 + Float(seed % 17), surrealism: Float(seed % 11) / 10))
